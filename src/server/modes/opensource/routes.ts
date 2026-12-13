@@ -1,3 +1,5 @@
+import http from 'http';
+
 import type {AppMiddleware, Request, Response} from '@gravity-ui/expresskit';
 import {AuthPolicy} from '@gravity-ui/expresskit';
 import type {AppContext} from '@gravity-ui/nodekit';
@@ -32,6 +34,106 @@ const authPool = new Pool({
     ...pgConfig,
     database: process.env.POSTGRES_DB_AUTH,
 });
+
+const HAND_DATA_API_URL = process.env.HAND_DATA_API_URL || 'http://hand-data-api:8080';
+
+// Фронтенд обращается к ручным данным по путям:
+//   /api/v1/connections            -> /api/v1/connections
+//   /api/v1/hand-data/hand-tables  -> /api/v1/hand-tables (префикс hand-data убирается)
+function handDataBackendPath(originalUrl: string): string {
+    if (originalUrl.startsWith('/api/v1/hand-data/')) {
+        return originalUrl.replace('/api/v1/hand-data/', '/api/v1/');
+    }
+    return originalUrl;
+}
+
+function proxyToHandDataApi(req: Request, res: Response) {
+    const target = new URL(HAND_DATA_API_URL);
+
+    const headers: Record<string, any> = {};
+    Object.keys(req.headers).forEach((key) => {
+        const value = (req.headers as Record<string, any>)[key];
+        if (value !== undefined && value !== null) {
+            headers[key] = value;
+        }
+    });
+    delete headers.host;
+
+    const proxyReq = http.request(
+        {
+            hostname: target.hostname,
+            port: target.port || 80,
+            path: handDataBackendPath(req.originalUrl),
+            method: req.method,
+            headers,
+        },
+        (proxyRes) => {
+            res.writeHead(proxyRes.statusCode || 502, proxyRes.headers);
+            proxyRes.pipe(res);
+        },
+    );
+
+    proxyReq.on('error', (err: Error) => {
+        res.status(502).json({message: 'hand-data-api unavailable', details: err.message});
+    });
+
+    const body = (req as any).body;
+    if (req.method !== 'GET' && req.method !== 'HEAD' && body !== undefined && body !== null) {
+        const payload = Buffer.from(typeof body === 'string' ? body : JSON.stringify(body));
+        proxyReq.setHeader('content-length', String(payload.length));
+        proxyReq.removeHeader('transfer-encoding');
+        proxyReq.write(payload);
+        proxyReq.end();
+    } else {
+        req.pipe(proxyReq);
+    }
+}
+
+const LOGO_CONFIG_KEY = 'logo_config';
+const HELP_CONFIG_KEY = 'help_config';
+
+type HelpItem = {
+    id: string;
+    title: string;
+    url?: string;
+    content?: string;
+};
+
+function normalizeHelpItems(input: unknown): HelpItem[] {
+    if (!Array.isArray(input)) {
+        return [];
+    }
+    return input
+        .filter((item): item is Record<string, unknown> => Boolean(item) && typeof item === 'object')
+        .map((item, index) => ({
+            id: typeof item.id === 'string' && item.id ? item.id : `item-${index + 1}`,
+            title: typeof item.title === 'string' ? item.title : '',
+            url: typeof item.url === 'string' ? item.url : '',
+            content: typeof item.content === 'string' ? item.content : '',
+        }))
+        .filter((item) => item.title || item.url || item.content);
+}
+
+let appSettingsTableReady: Promise<void> | null = null;
+
+function ensureAppSettingsTable(): Promise<void> {
+    if (!appSettingsTableReady) {
+        appSettingsTableReady = usPool
+            .query(`
+                CREATE TABLE IF NOT EXISTS app_settings (
+                    key text PRIMARY KEY,
+                    value jsonb NOT NULL DEFAULT '{}'::jsonb,
+                    updated_at timestamp without time zone NOT NULL DEFAULT now()
+                )
+            `)
+            .then(() => undefined)
+            .catch((error) => {
+                appSettingsTableReady = null;
+                throw error;
+            });
+    }
+    return appSettingsTableReady;
+}
 
 
 
@@ -161,6 +263,146 @@ function getDataLensRoutes({
         getPreview: getConfiguredRoute('dl-main', {...ui, route: 'GET /preview*'}),
         getWorkbooks: getConfiguredRoute('dl-main', {...ui, route: 'GET /workbooks*'}),
         getDataLoader: getConfiguredRoute('dl-main', {...ui, route: 'GET /data-loader*'}),
+
+        // === Hand Data API proxy ===
+        getHandDataConnections: {
+            handler: proxyToHandDataApi,
+            ...server,
+            route: 'GET /api/v1/connections',
+            authPolicy: AuthPolicy.disabled,
+            disableCsrf: true,
+        },
+        getHandData: {
+            handler: proxyToHandDataApi,
+            ...server,
+            route: 'GET /api/v1/hand-data/*',
+            authPolicy: AuthPolicy.disabled,
+            disableCsrf: true,
+        },
+        postHandData: {
+            handler: proxyToHandDataApi,
+            ...server,
+            route: 'POST /api/v1/hand-data/*',
+            authPolicy: AuthPolicy.disabled,
+            disableCsrf: true,
+        },
+        putHandData: {
+            handler: proxyToHandDataApi,
+            ...server,
+            route: 'PUT /api/v1/hand-data/*',
+            authPolicy: AuthPolicy.disabled,
+            disableCsrf: true,
+        },
+        deleteHandData: {
+            handler: proxyToHandDataApi,
+            ...server,
+            route: 'DELETE /api/v1/hand-data/*',
+            authPolicy: AuthPolicy.disabled,
+            disableCsrf: true,
+        },
+
+        // === App settings: logo config (хранится в US-БД) ===
+        getLogoConfig: {
+            handler: async (_req: Request, res: Response) => {
+                try {
+                    await ensureAppSettingsTable();
+                    const result = await usPool.query(
+                        'SELECT value FROM app_settings WHERE key = $1',
+                        [LOGO_CONFIG_KEY],
+                    );
+                    return res.json({result: (result.rows[0] as any)?.value || {}});
+                } catch (error) {
+                    console.error('[LogoConfig] get error:', error);
+                    return res.json({result: {}});
+                }
+            },
+            ...server,
+            route: 'GET /api/v1/app-settings/logo-config',
+            authPolicy: AuthPolicy.disabled,
+            disableCsrf: true,
+        },
+        saveLogoConfig: {
+            handler: async (req: Request, res: Response) => {
+                try {
+                    await ensureAppSettingsTable();
+                    const body = (req as any).body || {};
+                    const value = {
+                        logoText: body.logoText || '',
+                        logoIcon: body.logoIcon || '',
+                        installationInfo: body.installationInfo || '',
+                    };
+                    await usPool.query(
+                        `INSERT INTO app_settings (key, value, updated_at)
+                         VALUES ($1, $2::jsonb, now())
+                         ON CONFLICT (key)
+                         DO UPDATE SET value = EXCLUDED.value, updated_at = now()`,
+                        [LOGO_CONFIG_KEY, JSON.stringify(value)],
+                    );
+                    return res.json({result: value});
+                } catch (error) {
+                    console.error('[LogoConfig] save error:', error);
+                    return res.status(500).json({
+                        result: {},
+                        message: error instanceof Error ? error.message : 'Внутренняя ошибка',
+                    });
+                }
+            },
+            ...server,
+            route: 'POST /api/v1/app-settings/logo-config',
+            authPolicy: AuthPolicy.disabled,
+            disableCsrf: true,
+        },
+
+        // === App settings: подменю раздела «Помощь» (хранится в US-БД) ===
+        getHelpConfig: {
+            handler: async (_req: Request, res: Response) => {
+                try {
+                    await ensureAppSettingsTable();
+                    const result = await usPool.query(
+                        'SELECT value FROM app_settings WHERE key = $1',
+                        [HELP_CONFIG_KEY],
+                    );
+                    const value = (result.rows[0] as any)?.value;
+                    const items = normalizeHelpItems(value?.items);
+                    return res.json({result: {items}});
+                } catch (error) {
+                    console.error('[HelpConfig] get error:', error);
+                    return res.json({result: {items: []}});
+                }
+            },
+            ...server,
+            route: 'GET /api/v1/app-settings/help-config',
+            authPolicy: AuthPolicy.disabled,
+            disableCsrf: true,
+        },
+        saveHelpConfig: {
+            handler: async (req: Request, res: Response) => {
+                try {
+                    await ensureAppSettingsTable();
+                    const body = (req as any).body || {};
+                    const items = normalizeHelpItems(body.items);
+                    const value = {items};
+                    await usPool.query(
+                        `INSERT INTO app_settings (key, value, updated_at)
+                         VALUES ($1, $2::jsonb, now())
+                         ON CONFLICT (key)
+                         DO UPDATE SET value = EXCLUDED.value, updated_at = now()`,
+                        [HELP_CONFIG_KEY, JSON.stringify(value)],
+                    );
+                    return res.json({result: value});
+                } catch (error) {
+                    console.error('[HelpConfig] save error:', error);
+                    return res.status(500).json({
+                        result: {items: []},
+                        message: error instanceof Error ? error.message : 'Внутренняя ошибка',
+                    });
+                }
+            },
+            ...server,
+            route: 'POST /api/v1/app-settings/help-config',
+            authPolicy: AuthPolicy.disabled,
+            disableCsrf: true,
+        },
 
         postDeleteLock: getConfiguredRoute('api.deleteLock', {
             ...server,

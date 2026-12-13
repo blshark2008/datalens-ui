@@ -1,0 +1,19 @@
+.service-settings-help {
+    &__item {
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+        padding: 12px;
+        border: 1px solid var(--g-color-line-generic);
+        border-radius: 8px;
+    }
+
+    &__item-fields {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+
+    &__item-actions {
+        flex: 0 0 auto;
+    }
+}

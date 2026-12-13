@@ -24,6 +24,22 @@
       "en": "APPROVED",
       "ru": "APPROVED"
     },
+    "action_two-factor-confirm": {
+      "en": "APPROVED",
+      "ru": "APPROVED"
+    },
+    "action_two-factor-disable": {
+      "en": "APPROVED",
+      "ru": "APPROVED"
+    },
+    "action_two-factor-enable": {
+      "en": "APPROVED",
+      "ru": "APPROVED"
+    },
+    "action_two-factor-retry": {
+      "en": "APPROVED",
+      "ru": "APPROVED"
+    },
     "label_email": {
       "en": "APPROVED",
       "ru": "APPROVED"
@@ -48,6 +64,50 @@
       "en": "APPROVED",
       "ru": "APPROVED"
     },
+    "label_two-factor-code": {
+      "en": "APPROVED",
+      "ru": "APPROVED"
+    },
+    "label_two-factor-disabled": {
+      "en": "APPROVED",
+      "ru": "APPROVED"
+    },
+    "label_two-factor-enabled": {
+      "en": "APPROVED",
+      "ru": "APPROVED"
+    },
+    "label_two-factor-error": {
+      "en": "APPROVED",
+      "ru": "APPROVED"
+    },
+    "label_two-factor-load-error": {
+      "en": "APPROVED",
+      "ru": "APPROVED"
+    },
+    "label_two-factor-not-configured": {
+      "en": "APPROVED",
+      "ru": "APPROVED"
+    },
+    "label_two-factor-scan-hint": {
+      "en": "APPROVED",
+      "ru": "APPROVED"
+    },
+    "label_two-factor-toggle-hint": {
+      "en": "APPROVED",
+      "ru": "APPROVED"
+    },
+    "label_two-factor-toggle-hint-other": {
+      "en": "APPROVED",
+      "ru": "APPROVED"
+    },
+    "label_two-factor-secret": {
+      "en": "APPROVED",
+      "ru": "APPROVED"
+    },
+    "label_two-factor-secret-hint": {
+      "en": "APPROVED",
+      "ru": "APPROVED"
+    },
     "label_user-id": {
       "en": "APPROVED",
       "ru": "APPROVED"
@@ -61,6 +121,10 @@
       "ru": "APPROVED"
     },
     "title_profile": {
+      "en": "APPROVED",
+      "ru": "APPROVED"
+    },
+    "title_two-factor": {
       "en": "APPROVED",
       "ru": "APPROVED"
     }

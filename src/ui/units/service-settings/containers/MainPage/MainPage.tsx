@@ -20,6 +20,7 @@ const AppearanceSettings = React.lazy(
 
 const UsersList = React.lazy(() => import('../../components/UsersList/UsersList'));
 const LogoSettings = React.lazy(() => import('../../components/LogoSettings/LogoSettings'));
+const HelpSettings = React.lazy(() => import('../../components/HelpSettings/HelpSettings'));
 
 
 const DEFAULT_TABS = isEnabledFeature(Feature.EnableNewServiceSettings)
@@ -30,6 +31,7 @@ const DEFAULT_TABS = isEnabledFeature(Feature.EnableNewServiceSettings)
               title: i18n('section_appearance'),
           },
           {id: 'logo', title: 'Логотип'},
+          {id: 'help', title: 'Помощь'},
       ]
     : [
           {
@@ -38,6 +40,7 @@ const DEFAULT_TABS = isEnabledFeature(Feature.EnableNewServiceSettings)
           },
           {id: 'users', title: i18n('section_users')},
           {id: 'logo', title: 'Логотип'},
+          {id: 'help', title: 'Помощь'},
       ];
 
 
@@ -161,6 +164,7 @@ const MainPage = ({
                         />
 						<Route exact path={'/settings/users'} component={UsersList} />
 						<Route exact path={'/settings/logo'} component={LogoSettings} />
+						<Route exact path={'/settings/help'} component={HelpSettings} />
 						{customTabRoutes}
 
                         <Redirect

@@ -1,9 +1,18 @@
 {
   "button_sign-in": "Войти",
+  "button_two-factor-confirm": "Подтвердить",
+  "button_two-factor-verify": "Подтвердить",
   "label_error-incorrect-fields": "Неверный логин или пароль. Проверьте правильность ввода и попробуйте ещё раз.",
   "label_error-required-fields": "Укажите логин и пароль",
+  "label_error-two-factor-code": "Неверный код подтверждения. Проверьте код и попробуйте ещё раз.",
+  "label_error-two-factor-required": "Введите код из приложения-аутентификатора",
   "label_login-placeholder": "Логин",
   "label_password-placeholder": "Пароль",
   "label_sign-up-hint": "У вас ещё нет учётной записи?",
-  "label_sing-up-link": "Зарегистрироваться"
+  "label_sing-up-link": "Зарегистрироваться",
+  "label_two-factor-code-placeholder": "Код из приложения",
+  "label_two-factor-secret": "Секретный ключ",
+  "label_two-factor-setup-hint": "Отсканируйте QR-код в приложении-аутентификаторе и введите полученный код",
+  "label_two-factor-setup-title": "Настройте двухфакторную аутентификацию",
+  "label_two-factor-title": "Введите код из приложения-аутентификатора"
 }

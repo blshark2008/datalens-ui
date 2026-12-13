@@ -174,13 +174,21 @@ const DatalensPage: React.FC = () => {
 
     useIframeRender();
 
+	// Load logo config from API (stored in US database, available to all users)
 	let serverLogoConfig = {logoText: '', logoIcon: '', installationInfo: ''};
 	try {
 		const xhr = new XMLHttpRequest();
-		xhr.open('GET', '/logo-config.json', false);
+		xhr.open('GET', '/api/v1/app-settings/logo-config', false);
 		xhr.send();
 		if (xhr.status === 200) {
-			serverLogoConfig = JSON.parse(xhr.responseText);
+			const response = JSON.parse(xhr.responseText);
+			if (response.result) {
+				serverLogoConfig = {
+					logoText: response.result.logoText || '',
+					logoIcon: response.result.logoIcon || '',
+					installationInfo: response.result.installationInfo || '',
+				};
+			}
 		}
 	} catch (e) {}
 

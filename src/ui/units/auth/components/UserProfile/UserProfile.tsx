@@ -12,6 +12,7 @@ import {ChangePasswordDialog} from '../ChangePasswordDialog/ChangePasswordDialog
 import {ChangeUserRoleDialog} from '../ChangeUserRoleDialog/ChangeUserRoleDialog';
 import {DeleteUserDialog} from '../DeleteUserDialog/DeleteUserDialog';
 import {EditUserProfileDialog} from '../EditUserProfileDialog/EditUserProfileDialog';
+import {TwoFactorSettings} from '../TwoFactorSettings/TwoFactorSettings';
 
 const i18n = I18n.keyset('auth.user-profile.view');
 
@@ -100,6 +101,11 @@ export function UserProfile({userProfile, onUserDataChange}: UserProfileProps) {
                     onSuccess={onUserDataChange}
                 />
             </Section>
+            {(isCurrentUserProfile || canChangeUserData) && (
+                <Section title={i18n('title_two-factor')}>
+                    <TwoFactorSettings userId={id} isOwnProfile={isCurrentUserProfile} />
+                </Section>
+            )}
             <Section
                 title={i18n('title_permissions')}
                 actions={

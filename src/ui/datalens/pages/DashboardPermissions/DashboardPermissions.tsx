@@ -129,6 +129,13 @@ export const DashboardPermissions: React.FC<DashboardPermissionsProps> = ({
                         placeholder="Дашборд"
                         value={selectedDashboard}
                         onUpdate={setSelectedDashboard}
+                        filterable={true}
+                        filterPlaceholder="Поиск дашборда"
+                        filterOption={(option, filter) =>
+                            String(option.content)
+                                .toLocaleLowerCase()
+                                .includes(filter.toLocaleLowerCase())
+                        }
                         options={dashboards.map((d) => ({
                             value: String(d.entry_id),
                             content: d.name,

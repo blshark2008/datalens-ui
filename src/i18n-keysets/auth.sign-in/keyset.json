@@ -12,11 +12,27 @@
       "en": "APPROVED",
       "ru": "APPROVED"
     },
+    "button_two-factor-confirm": {
+      "en": "APPROVED",
+      "ru": "APPROVED"
+    },
+    "button_two-factor-verify": {
+      "en": "APPROVED",
+      "ru": "APPROVED"
+    },
     "label_error-incorrect-fields": {
       "en": "APPROVED",
       "ru": "APPROVED"
     },
     "label_error-required-fields": {
+      "en": "APPROVED",
+      "ru": "APPROVED"
+    },
+    "label_error-two-factor-code": {
+      "en": "APPROVED",
+      "ru": "APPROVED"
+    },
+    "label_error-two-factor-required": {
       "en": "APPROVED",
       "ru": "APPROVED"
     },
@@ -33,6 +49,26 @@
       "ru": "APPROVED"
     },
     "label_sing-up-link": {
+      "en": "APPROVED",
+      "ru": "APPROVED"
+    },
+    "label_two-factor-code-placeholder": {
+      "en": "APPROVED",
+      "ru": "APPROVED"
+    },
+    "label_two-factor-secret": {
+      "en": "APPROVED",
+      "ru": "APPROVED"
+    },
+    "label_two-factor-setup-hint": {
+      "en": "APPROVED",
+      "ru": "APPROVED"
+    },
+    "label_two-factor-setup-title": {
+      "en": "APPROVED",
+      "ru": "APPROVED"
+    },
+    "label_two-factor-title": {
       "en": "APPROVED",
       "ru": "APPROVED"
     }

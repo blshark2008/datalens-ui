@@ -5,7 +5,7 @@ import {CircleQuestion, Gear, Sliders, FileArrowUp, LayoutCellsLarge} from '@gra
 import type {AsideHeaderProps, MenuItem, TopAlertProps} from '@gravity-ui/navigation';
 import {AsideHeader, FooterItem} from '@gravity-ui/navigation';
 import type {IconData} from '@gravity-ui/uikit';
-import {List} from '@gravity-ui/uikit';
+import {Dialog, List, Text} from '@gravity-ui/uikit';
 import block from 'bem-cn-lite';
 import {I18n, i18n as baseI18n} from 'i18n';
 import {useDispatch, useSelector} from 'react-redux';
@@ -85,14 +85,34 @@ type DocsItem = {
     text: React.ReactNode;
     hint?: string;
     url?: string;
+    onClick?: () => void;
     itemWrapper?: (item: DocsItem) => React.ReactNode;
 };
 
+export type HelpMenuItem = {
+    id: string;
+    title: string;
+    url?: string;
+    content?: string;
+};
+
+export const DEFAULT_HELP_ITEMS: HelpMenuItem[] = [
+    {id: 'github', title: i18n('label_github'), url: GITHUB_URL},
+    {id: 'about', title: i18n('label_about')},
+    {id: 'docs', title: i18n('label_docs'), url: DOCUMENTATION_LINK},
+];
+
 const renderDocsItem = (item: DocsItem) => {
-    const {text, url, hint, itemWrapper} = item;
+    const {text, url, hint, itemWrapper, onClick} = item;
     const title = hint ?? (typeof text === 'string' ? text : undefined);
     if (typeof itemWrapper === 'function') {
         return itemWrapper(item);
+    } else if (onClick) {
+        return (
+            <span className={b('docs-link')} onClick={onClick} role="button" tabIndex={0}>
+                {text}
+            </span>
+        );
     } else if (url) {
         return (
             <a
@@ -105,6 +125,8 @@ const renderDocsItem = (item: DocsItem) => {
                 {text}
             </a>
         );
+    } else if (hint) {
+        return <span title={hint}>{text}</span>;
     } else {
         return text;
     }
@@ -155,10 +177,32 @@ export const AsideHeaderAdapter = ({
 			})();
 		}
 	}, []);
-	
-	
-	
-    const [visiblePanel, setVisiblePanel] = React.useState<Panel>();
+
+			 const [helpItems, setHelpItems] = React.useState<HelpMenuItem[]>(DEFAULT_HELP_ITEMS);
+
+			 React.useEffect(() => {
+			     (async () => {
+			         try {
+			             const res = await fetch('/api/v1/app-settings/help-config', {
+			                 credentials: 'include',
+			             });
+			             if (!res.ok) return;
+			             const data = await res.json();
+			             const items: HelpMenuItem[] = Array.isArray(data?.result?.items)
+			                 ? data.result.items
+			                 : [];
+			             if (items.length) {
+			                 setHelpItems(items);
+			             }
+			         } catch (e) {
+			             // используем пункты помощи по умолчанию
+			         }
+			     })();
+			 }, []);
+
+			 const [openedHelpItem, setOpenedHelpItem] = React.useState<HelpMenuItem | null>(null);
+
+			 const [visiblePanel, setVisiblePanel] = React.useState<Panel>();
     const [currentPopup, setCurrentPopup] = React.useState<PopupName | null>(null);
 
     const renderAsideHeaderContent = React.useCallback(
@@ -348,25 +392,33 @@ export const AsideHeaderAdapter = ({
                         return (
                             <List
                                 size="s"
-                                items={[
-                                    {
-                                        text: i18n('label_github'),
-                                        url: GITHUB_URL,
-                                    },
-                                    DL.RELEASE_VERSION
-                                        ? {
-                                              text: i18n('label_about'),
-                                              itemWrapper: getReliaseVersionWrapper,
-                                          }
-                                        : {
-                                              text: i18n('label_about'),
-                                              url: PROMO_SITE_DOMAIN,
-                                          },
-                                    {
-                                        text: i18n('label_docs'),
-                                        url: DOCUMENTATION_LINK,
-                                    },
-                                ].filter(Boolean)}
+                                items={helpItems.map<DocsItem>((item) => {
+                                    const hasContent = Boolean(item.content && item.content.trim());
+                                    if (item.id === 'about' && !hasContent) {
+                                        return DL.RELEASE_VERSION
+                                            ? {
+                                                  text: item.title,
+                                                  itemWrapper: getReliaseVersionWrapper,
+                                              }
+                                            : {
+                                                  text: item.title,
+                                                  url: item.url || PROMO_SITE_DOMAIN,
+                                              };
+                                    }
+                                    if (hasContent) {
+                                        return {
+                                            text: item.title,
+                                            onClick: () => {
+                                                setCurrentPopup(null);
+                                                setOpenedHelpItem(item);
+                                            },
+                                        };
+                                    }
+                                    if (item.url) {
+                                        return {text: item.title, url: item.url};
+                                    }
+                                    return {text: item.title, hint: item.content};
+                                })}
                                 filterable={false}
                                 virtualized={false}
                                 renderItem={renderDocsItem}
@@ -407,6 +459,7 @@ export const AsideHeaderAdapter = ({
     };
 
     return (
+        <React.Fragment>
         <AsideHeader
             compact={isCompact}
             logo={{
@@ -435,5 +488,18 @@ export const AsideHeaderAdapter = ({
             collapseButtonWrapper={collapseButtonWrapper}
             ref={asideRef}
         />
+        {openedHelpItem && (
+            <Dialog open onClose={() => setOpenedHelpItem(null)} size="m">
+                <Dialog.Header caption={openedHelpItem.title} />
+                <Dialog.Body>
+                    <Text style={{whiteSpace: 'pre-wrap'}}>{openedHelpItem.content}</Text>
+                </Dialog.Body>
+                <Dialog.Footer
+                    onClickButtonApply={() => setOpenedHelpItem(null)}
+                    textButtonApply="Закрыть"
+                />
+            </Dialog>
+        )}
+        </React.Fragment>
     );
 };

@@ -86,6 +86,25 @@ export interface UpdateMyUserPasswordArgs {
     newPassword: string;
 }
 
+export interface TwoFactorStatus {
+    enabled: boolean;
+    configured: boolean;
+}
+
+export interface TwoFactorSetup {
+    secret: string;
+    otpauthUri: string;
+    qrCodeDataUrl: string;
+}
+
+export interface GetUserTwoFactorArgs {
+    userId: string;
+}
+
+export interface ConfirmTwoFactorArgs {
+    code: string;
+}
+
 export interface GetUsersListArgs {
     page?: number;
     pageSize?: number;

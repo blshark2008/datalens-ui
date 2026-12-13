@@ -124,7 +124,7 @@ function CreateTableDialog({
         setBusy(true);
         setError('');
         try {
-            await api('/hand-tables', {
+            await api('/hand-data/hand-tables', {
                 method: 'POST',
                 body: JSON.stringify({
                     tableName: name,
@@ -248,7 +248,7 @@ function AddFieldDialog({
         setBusy(true);
         setError('');
         try {
-            await api(`/hand-tables/${toApiName(tableName)}/fields`, {
+            await api(`/hand-data/hand-tables/${toApiName(tableName)}/fields`, {
                 method: 'POST',
                 body: JSON.stringify({
                     name: fieldName.trim(),
@@ -368,12 +368,12 @@ function RowDialog({
 
             const qs = connectionId ? `?connectionId=${connectionId}` : '';
             if (initialData) {
-                await api(`/hand-tables/${toApiName(tableName)}/data/${initialData.id}${qs}`, {
+                await api(`/hand-data/hand-tables/${toApiName(tableName)}/data/${initialData.id}${qs}`, {
                     method: 'PUT',
                     body: JSON.stringify(body),
                 });
             } else {
-                await api(`/hand-tables/${toApiName(tableName)}/data${qs}`, {
+                await api(`/hand-data/hand-tables/${toApiName(tableName)}/data${qs}`, {
                     method: 'POST',
                     body: JSON.stringify(body),
                 });
@@ -471,7 +471,7 @@ export default function HandDataPage() {
     const fetchTables = useCallback(async () => {
         if (!selectedConnection) return;
         try {
-            const data = await api<{tables: {table_name: string}[]}>(`/hand-tables?connectionId=${selectedConnection}`);
+            const data = await api<{tables: {table_name: string}[]}>(`/hand-data/hand-tables?connectionId=${selectedConnection}`);
             setTables(data.tables.map((t: any) => fromApiName(t.table_name)));
         } catch (e: any) {
             setError(e.message);
@@ -486,9 +486,9 @@ export default function HandDataPage() {
         try {
             const qs = `connectionId=${selectedConnection}`;
             const [schema, data] = await Promise.all([
-                api<{columns: {column_name: string; data_type: string; is_nullable: string}[]}>(`/hand-tables/${toApiName(name)}/schema?${qs}`),
+                api<{columns: {column_name: string; data_type: string; is_nullable: string}[]}>(`/hand-data/hand-tables/${toApiName(name)}/schema?${qs}`),
                 api<{data: TableRow[]; total: number}>(
-                    `/hand-tables/${toApiName(name)}/data?page=${p + 1}&perPage=${pageSize}&${qs}`,
+                    `/hand-data/hand-tables/${toApiName(name)}/data?page=${p + 1}&perPage=${pageSize}&${qs}`,
                 ),
             ]);
             setColumns((schema.columns || []).map((c: any) => ({
@@ -533,7 +533,7 @@ export default function HandDataPage() {
             return;
         }
         try {
-            await api(`/hand-tables/${toApiName(name)}?connectionId=${selectedConnection}`, {method: 'DELETE'});
+            await api(`/hand-data/hand-tables/${toApiName(name)}?connectionId=${selectedConnection}`, {method: 'DELETE'});
             if (selectedTable === name) {
                 handleBack();
             } else {
@@ -550,7 +550,7 @@ export default function HandDataPage() {
             return;
         }
         try {
-            await api(`/hand-tables/${toApiName(selectedTable)}/fields/${fieldName}?connectionId=${selectedConnection}`, {
+            await api(`/hand-data/hand-tables/${toApiName(selectedTable)}/fields/${fieldName}?connectionId=${selectedConnection}`, {
                 method: 'DELETE',
             });
             fetchTableData(selectedTable, page);
@@ -563,7 +563,7 @@ export default function HandDataPage() {
         if (!selectedTable) return;
         if (!confirm('Удалить строку?')) return;
         try {
-            await api(`/hand-tables/${toApiName(selectedTable)}/data/${rowId}?connectionId=${selectedConnection}`, {
+            await api(`/hand-data/hand-tables/${toApiName(selectedTable)}/data/${rowId}?connectionId=${selectedConnection}`, {
                 method: 'DELETE',
             });
             fetchTableData(selectedTable, page);

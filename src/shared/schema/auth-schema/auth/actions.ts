@@ -1,7 +1,16 @@
 import {AuthHeader, SET_COOKIE_HEADER} from '../../../constants';
 import {createAction} from '../../gateway-utils';
 
-import type {SigninArgs, SignupArgs} from './types';
+import type {
+    ConfirmTwoFactorSetupArgs,
+    SigninArgs,
+    SigninResponse,
+    SignupArgs,
+    SuccessResponse,
+    TwoFactorSetup,
+    TwoFactorTokenArgs,
+    VerifyTwoFactorArgs,
+} from './types';
 
 export const actions = {
     refreshTokens: createAction<undefined, undefined>({
@@ -10,12 +19,39 @@ export const actions = {
         proxyResponseHeaders: [SET_COOKIE_HEADER],
         path: () => '/refresh',
     }),
-    signin: createAction<undefined, SigninArgs>({
+    signin: createAction<SigninResponse, SigninArgs>({
         method: 'POST',
         proxyResponseHeaders: [SET_COOKIE_HEADER],
         path: () => '/signin',
         params: ({login, password}, headers) => ({
             body: {login, password},
+            headers,
+        }),
+    }),
+    verifyTwoFactor: createAction<SuccessResponse, VerifyTwoFactorArgs>({
+        method: 'POST',
+        proxyResponseHeaders: [SET_COOKIE_HEADER],
+        path: () => '/signin/2fa',
+        params: ({twoFactorToken, code}, headers) => ({
+            body: {twoFactorToken, code},
+            headers,
+        }),
+    }),
+    startTwoFactorSetup: createAction<TwoFactorSetup, TwoFactorTokenArgs>({
+        method: 'POST',
+        proxyResponseHeaders: [SET_COOKIE_HEADER],
+        path: () => '/signin/2fa/setup',
+        params: ({twoFactorToken}, headers) => ({
+            body: {twoFactorToken},
+            headers,
+        }),
+    }),
+    confirmTwoFactorSetup: createAction<SuccessResponse, ConfirmTwoFactorSetupArgs>({
+        method: 'POST',
+        proxyResponseHeaders: [SET_COOKIE_HEADER],
+        path: () => '/signin/2fa/setup/confirm',
+        params: ({twoFactorToken, code}, headers) => ({
+            body: {twoFactorToken, code},
             headers,
         }),
     }),

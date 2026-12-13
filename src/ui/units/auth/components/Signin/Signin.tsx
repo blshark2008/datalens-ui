@@ -1,6 +1,6 @@
 import React from 'react';
 
-import {Alert, Button, Flex, Icon, useThemeType} from '@gravity-ui/uikit';
+import {Alert, Button, Flex, Icon, Text, TextInput, useThemeType} from '@gravity-ui/uikit';
 import block from 'bem-cn-lite';
 import {I18n} from 'i18n';
 import {useDispatch, useSelector} from 'react-redux';
@@ -12,8 +12,15 @@ import type {SigninProps} from 'ui/registry/units/auth/types/components/Signin';
 import {showToast} from 'ui/store/actions/toaster';
 
 import {AUTH_ROUTE} from '../../constants/routes';
-import {submitSigninForm} from '../../store/actions/signin';
-import {selectFormData} from '../../store/selectors/signin';
+import {submitSigninForm, submitTwoFactorForm, updateTwoFactorState} from '../../store/actions/signin';
+import {
+    selectFormData,
+    selectIsTwoFactorLoading,
+    selectTwoFactorCode,
+    selectTwoFactorConfigured,
+    selectTwoFactorRequired,
+    selectTwoFactorSetup,
+} from '../../store/selectors/signin';
 
 import {Login} from './components/Login';
 import {Password} from './components/Password';
@@ -33,6 +40,11 @@ export const Signin = ({alternativeAuthOptions}: SigninProps) => {
     const [errorMessage, setErrorMessage] = React.useState<null | string>(null);
 
     const formData = useSelector(selectFormData);
+    const twoFactorRequired = useSelector(selectTwoFactorRequired);
+    const twoFactorConfigured = useSelector(selectTwoFactorConfigured);
+    const twoFactorSetup = useSelector(selectTwoFactorSetup);
+    const twoFactorCode = useSelector(selectTwoFactorCode);
+    const isTwoFactorLoading = useSelector(selectIsTwoFactorLoading);
 
     const theme = useThemeType();
     const logo = theme === 'dark' ? darkLogo : lightLogo;
@@ -47,8 +59,28 @@ export const Signin = ({alternativeAuthOptions}: SigninProps) => {
         dispatch(showToast({title: error.message, error}));
     };
 
+    const handleTwoFactorError = (error: SdkError) => {
+        if (error.status === 401) {
+            setErrorMessage(i18n('label_error-two-factor-code'));
+            return;
+        }
+
+        dispatch(showToast({title: error.message, error}));
+    };
+
     const handleSubmit: React.FormEventHandler<'form'> = (event) => {
         event.preventDefault();
+
+        if (twoFactorRequired) {
+            if (!twoFactorCode.trim()) {
+                setErrorMessage(i18n('label_error-two-factor-required'));
+                return;
+            }
+
+            dispatch(submitTwoFactorForm({onError: handleTwoFactorError}));
+            return;
+        }
+
         if (!formData.login || !formData.password) {
             setErrorMessage(i18n('label_error-required-fields'));
             return;
@@ -62,6 +94,14 @@ export const Signin = ({alternativeAuthOptions}: SigninProps) => {
             setErrorMessage(null);
         }
     }, [errorMessage]);
+
+    const handleTwoFactorCodeUpdate = React.useCallback(
+        (value: string) => {
+            const sanitized = value.replace(/\D/g, '').slice(0, 6);
+            dispatch(updateTwoFactorState({twoFactorCode: sanitized}));
+        },
+        [dispatch],
+    );
 
     return (
         <Flex className={b()} justifyContent="center" alignItems="center">
@@ -77,18 +117,70 @@ export const Signin = ({alternativeAuthOptions}: SigninProps) => {
                 <Icon data={logo} width="100%" />
                 <Flex direction="column" gap={6}>
                     {errorMessage && <Alert theme="danger" message={errorMessage} />}
-                    <Login qa={SignInQa.INPUT_LOGIN} />
-                    <Password qa={SignInQa.INPUT_PASSWORD} />
-                    <Button size="xl" view="action" type="submit">
-                        {i18n('button_sign-in')}
-                    </Button>
-                    {!DL.AUTH_SIGNUP_DISABLED && (
-                        <Flex gap={1}>
-                            {i18n('label_sign-up-hint')}
-                            <Link to={AUTH_ROUTE.SIGNUP} className={b('link')}>
-                                {i18n('label_sing-up-link')}
-                            </Link>
-                        </Flex>
+                    {twoFactorRequired ? (
+                        <React.Fragment>
+                            {twoFactorConfigured ? (
+                                <div className={b('two-factor-title')}>
+                                    {i18n('label_two-factor-title')}
+                                </div>
+                            ) : (
+                                <React.Fragment>
+                                    <div className={b('two-factor-title')}>
+                                        {i18n('label_two-factor-setup-title')}
+                                    </div>
+                                    <Text color="secondary">
+                                        {i18n('label_two-factor-setup-hint')}
+                                    </Text>
+                                    {twoFactorSetup && (
+                                        <img
+                                            src={twoFactorSetup.qrCodeDataUrl}
+                                            width={180}
+                                            height={180}
+                                            alt={i18n('label_two-factor-setup-title')}
+                                        />
+                                    )}
+                                    {twoFactorSetup && (
+                                        <Flex gap={1}>
+                                            <Text>{i18n('label_two-factor-secret')}:</Text>
+                                            <Text color="secondary">{twoFactorSetup.secret}</Text>
+                                        </Flex>
+                                    )}
+                                </React.Fragment>
+                            )}
+                            <TextInput
+                                size="l"
+                                autoComplete="one-time-code"
+                                placeholder={i18n('label_two-factor-code-placeholder')}
+                                value={twoFactorCode}
+                                onUpdate={handleTwoFactorCodeUpdate}
+                            />
+                            <Button
+                                size="xl"
+                                view="action"
+                                type="submit"
+                                loading={isTwoFactorLoading}
+                            >
+                                {twoFactorConfigured
+                                    ? i18n('button_two-factor-verify')
+                                    : i18n('button_two-factor-confirm')}
+                            </Button>
+                        </React.Fragment>
+                    ) : (
+                        <React.Fragment>
+                            <Login qa={SignInQa.INPUT_LOGIN} />
+                            <Password qa={SignInQa.INPUT_PASSWORD} />
+                            <Button size="xl" view="action" type="submit">
+                                {i18n('button_sign-in')}
+                            </Button>
+                            {!DL.AUTH_SIGNUP_DISABLED && (
+                                <Flex gap={1}>
+                                    {i18n('label_sign-up-hint')}
+                                    <Link to={AUTH_ROUTE.SIGNUP} className={b('link')}>
+                                        {i18n('label_sing-up-link')}
+                                    </Link>
+                                </Flex>
+                            )}
+                        </React.Fragment>
                     )}
                 </Flex>
                 {alternativeAuthOptions}
