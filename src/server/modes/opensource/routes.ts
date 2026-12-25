@@ -332,6 +332,7 @@ function getDataLensRoutes({
         getPreview: getConfiguredRoute('dl-main', {...ui, route: 'GET /preview*'}),
         getWorkbooks: getConfiguredRoute('dl-main', {...ui, route: 'GET /workbooks*'}),
         getDataLoader: getConfiguredRoute('dl-main', {...ui, route: 'GET /data-loader*'}),
+        getPlansPage: getConfiguredRoute('dl-main', {...ui, route: 'GET /plans*'}),
 
         // === Hand Data API proxy ===
         getHandDataConnections: {
