@@ -1,4 +1,4 @@
-import React, {useState, useCallback} from "react";
+import React, {useState, useCallback, useEffect} from "react";
 import {Button, Card, Text, Select} from "@gravity-ui/uikit";
 import {FileArrowUp} from "@gravity-ui/icons";
 
@@ -29,6 +29,8 @@ export const DataLoaderApp: React.FC = () => {
     const [file, setFile] = useState<File | null>(null);
     const [sheetName, setSheetName] = useState("\u0414\u0430\u043d\u043d\u044b\u0435");
     const [fileType, setFileType] = useState("reestr");
+    const [connectionId, setConnectionId] = useState<string>('');
+    const [connections, setConnections] = useState<{entry_id: string; name: string}[]>([]);
     const [loading, setLoading] = useState(false);
     const [result, setResult] = useState<{
         type: "success" | "error";
@@ -37,6 +39,23 @@ export const DataLoaderApp: React.FC = () => {
     } | null>(null);
 
     const currentType = FILE_TYPES[fileType];
+
+    useEffect(() => {
+        fetch('/api/v1/connections')
+            .then((r) => (r.ok ? r.json() : null))
+            .then((data) => setConnections((data && data.connections) || []))
+            .catch(() => undefined);
+
+        fetch('/api/internal/v1/default-connection')
+            .then((r) => (r.ok ? r.json() : null))
+            .then((data) => {
+                const def = (data && data.connectionId) || '';
+                if (def) {
+                    setConnectionId((prev) => prev || def);
+                }
+            })
+            .catch(() => undefined);
+    }, []);
 
     const handleFileSelect = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
         const f = e.target.files?.[0];
@@ -55,6 +74,9 @@ export const DataLoaderApp: React.FC = () => {
             formData.append("file", file);
             formData.append("sheet_name", sheetName);
             formData.append("file_type", fileType);
+            if (connectionId) {
+                formData.append("connectionId", connectionId);
+            }
 
             const resp = await fetch("/api/internal/v1/data-loader/upload", {
                 method: "POST",
@@ -87,7 +109,7 @@ export const DataLoaderApp: React.FC = () => {
         } finally {
             setLoading(false);
         }
-    }, [file, sheetName, fileType]);
+    }, [file, sheetName, fileType, connectionId]);
 
     return (
         <div style={{padding: "24px", maxWidth: "800px", margin: "0 auto"}}>
@@ -96,6 +118,21 @@ export const DataLoaderApp: React.FC = () => {
                 {"\u0412\u044b\u0431\u0435\u0440\u0438\u0442\u0435 \u0444\u0430\u0439\u043b \u0434\u043b\u044f \u0437\u0430\u0433\u0440\u0443\u0437\u043a\u0438 \u0432 \u0431\u0430\u0437\u0443 \u0434\u0430\u043d\u043d\u044b\u0445"}
             </Text>
             <Card style={{padding: "24px", marginTop: "16px"}}>
+                {/* Подключение */}
+                <div style={{marginBottom: "16px"}}>
+                    <Text variant="body-1" style={{display: "block", marginBottom: "8px"}}>
+                        Подключение
+                    </Text>
+                    <div style={{width: "100%"}}>
+                        <Select
+                            value={connectionId ? [connectionId] : []}
+                            placeholder={connections.length ? "Выберите подключение" : "Подключения не найдены"}
+                            filterable
+                            onUpdate={(val) => setConnectionId(val[0] || '')}
+                            options={connections.map((c) => ({value: c.entry_id, content: c.name}))}
+                        />
+                    </div>
+                </div>
                 {/* \u0422\u0438\u043f \u0444\u0430\u0439\u043b\u0430 */}
                 <div style={{marginBottom: "16px"}}>
                     <Text variant="body-1" style={{display: "block", marginBottom: "8px"}}>
