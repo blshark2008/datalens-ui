@@ -23,6 +23,7 @@ import {useIframeRender} from './hooks';
 import {OPEN_SOURCE_INSTALLATION_INFO} from 'ui/constants/navigation';
 import {chartkitApi} from 'ui/store/toolkit/chartkit/api';
 import {DataLoaderApp} from 'ui/units/data-loader/components/DataLoaderApp/DataLoaderApp';
+import {PlansApp} from 'ui/units/plans/components/PlansApp/PlansApp';
 import {DashboardsList} from 'ui/datalens/pages/DashboardsList/DashboardsList';
 import {DashboardPermissions} from 'ui/datalens/pages/DashboardPermissions/DashboardPermissions';
 import type {IconData} from '@gravity-ui/uikit';
@@ -133,6 +134,8 @@ const DatalensPageView = () => {
                 <Route path="/settings" component={ServiceSettings} />
 
                 <Route path="/data-loader" component={DataLoaderApp} />
+
+                <Route path="/plans" component={PlansApp} />
 
 				<Route path="/hand-data" component={HandDataPage} />
 

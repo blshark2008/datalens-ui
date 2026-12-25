@@ -41,6 +41,7 @@ const i18n = I18n.keyset('component.aside-header.view');
 const COLLECTIONS_PATH = '/collections';
 const SERVICE_SETTINGS_PATH = '/settings';
 const DATA_LOADER_PATH = '/data-loader';
+const PLANS_PATH = '/plans';
 
 const FOOTER_ITEM_DEFAULT_SIZE = 18;
 const PROMO_SITE_DOMAIN = 'https://datalens.ru/opensource';
@@ -256,6 +257,15 @@ export const AsideHeaderAdapter = ({
 				current: pathname.includes(DATA_LOADER_PATH),
 				itemWrapper: (params, makeItem) =>
 					getLinkWrapper(makeItem(params), DATA_LOADER_PATH),
+			},
+			{
+				id: 'plans',
+				title: 'Установление планов',
+				icon: FileArrowUp,
+				iconSize: ITEMS_NAVIGATION_DEFAULT_SIZE,
+				current: pathname.includes(PLANS_PATH),
+				itemWrapper: (params, makeItem) =>
+					getLinkWrapper(makeItem(params), PLANS_PATH),
 			},
 			{
 				id: 'hand-data',

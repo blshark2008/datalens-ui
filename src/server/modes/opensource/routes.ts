@@ -89,6 +89,75 @@ function proxyToHandDataApi(req: Request, res: Response) {
     }
 }
 
+const DATA_LOADER_URL = process.env.DATA_LOADER_URL || 'http://data-loader:8080';
+
+// Проксирует загрузку файлов в Python-сервис data-loader.
+// Фронтенд отправляет multipart/form-data (file, sheet_name, file_type),
+// поэтому тело запроса нужно передать как поток, а не как разобранный JSON.
+function proxyToDataLoader(req: Request, res: Response) {
+    const target = new URL(DATA_LOADER_URL);
+
+    const headers: Record<string, any> = {};
+    Object.keys(req.headers).forEach((key) => {
+        const value = (req.headers as Record<string, any>)[key];
+        if (value !== undefined && value !== null) {
+            headers[key] = value;
+        }
+    });
+    delete headers.host;
+
+    const proxyReq = http.request(
+        {
+            hostname: target.hostname,
+            port: target.port || 80,
+            path: req.originalUrl,
+            method: req.method,
+            headers,
+        },
+        (proxyRes) => {
+            res.writeHead(proxyRes.statusCode || 502, proxyRes.headers);
+            proxyRes.pipe(res);
+        },
+    );
+
+    // Ошибка соединения с data-loader. Важно не писать заголовки повторно,
+    // если ответ уже начал отправляться, иначе процесс падает с ERR_HTTP_HEADERS_SENT.
+    proxyReq.on('error', (err: Error) => {
+        if (res.headersSent) {
+            res.destroy();
+            return;
+        }
+        res.status(502).json({message: 'data-loader unavailable', details: err.message});
+    });
+
+    req.on('aborted', () => {
+        proxyReq.destroy();
+    });
+
+    const body = (req as any).body;
+
+    // body-parser.raw (expressBodyParserRawConfig) уже прочитал multipart/form-data
+    // в req.body как Buffer. Его нужно отправить как есть, сохранив исходный
+    // content-type с boundary, иначе Flask не найдёт поле file.
+    let payload: Buffer | undefined;
+    if (Buffer.isBuffer(body)) {
+        payload = body;
+    } else if (typeof body === 'string' && body.length > 0) {
+        payload = Buffer.from(body);
+    } else if (body && typeof body === 'object' && Object.keys(body).length > 0) {
+        payload = Buffer.from(JSON.stringify(body));
+    }
+
+    if (req.method !== 'GET' && req.method !== 'HEAD' && payload) {
+        proxyReq.setHeader('content-length', String(payload.length));
+        proxyReq.removeHeader('transfer-encoding');
+        proxyReq.write(payload);
+        proxyReq.end();
+    } else {
+        req.pipe(proxyReq);
+    }
+}
+
 const LOGO_CONFIG_KEY = 'logo_config';
 const HELP_CONFIG_KEY = 'help_config';
 
@@ -411,39 +480,41 @@ function getDataLensRoutes({
 
 
         dataLoaderUpload: {
-            handler: async (req: Request, res: Response) => {
-                try {
-                    const {fileName, tableName, content} = req.body || {};
-
-                    if (!fileName || !tableName || !content) {
-                        return res.status(400).json({
-                            message: 'Отсутствуют обязательные поля: fileName, tableName, content',
-                        });
-                    }
-
-                    // TODO: Здесь нужно реализовать:
-                    // 1. Декодировать base64 из content
-                    // 2. Распарсить CSV
-                    // 3. Подключиться к PostgreSQL (параметры из config)
-                    // 4. Создать таблицу с именем tableName
-                    // 5. Вставить данные
-                    // 6. Вернуть количество строк
-
-                    console.log(`[DataLoader] Received file: ${fileName}, table: ${tableName}`);
-
-                    return res.json({
-                        rows: 0,
-                        message: `Файл "${fileName}" принят для таблицы "${tableName}". Бэкенд-обработка ожидает реализации.`,
-                    });
-                } catch (error) {
-                    console.error('[DataLoader] Error:', error);
-                    return res.status(500).json({
-                        message: error instanceof Error ? error.message : 'Внутренняя ошибка',
-                    });
-                }
-            },
+            // Проксируем загрузку в Python-сервис data-loader (dev/data-loader/app.py).
+            // Сервис ожидает multipart/form-data с полями file, sheet_name, file_type.
+            handler: proxyToDataLoader,
             ...server,
             route: 'POST /api/internal/v1/data-loader/upload',
+            authPolicy: AuthPolicy.disabled,
+            disableCsrf: true,
+        },
+
+        // === Планы (установление планов) — проксируем в сервис data-loader ===
+        getPlans: {
+            handler: proxyToDataLoader,
+            ...server,
+            route: 'GET /api/internal/v1/data-loader/plans/*',
+            authPolicy: AuthPolicy.disabled,
+            disableCsrf: true,
+        },
+        postPlans: {
+            handler: proxyToDataLoader,
+            ...server,
+            route: 'POST /api/internal/v1/data-loader/plans/*',
+            authPolicy: AuthPolicy.disabled,
+            disableCsrf: true,
+        },
+        putPlans: {
+            handler: proxyToDataLoader,
+            ...server,
+            route: 'PUT /api/internal/v1/data-loader/plans/*',
+            authPolicy: AuthPolicy.disabled,
+            disableCsrf: true,
+        },
+        deletePlans: {
+            handler: proxyToDataLoader,
+            ...server,
+            route: 'DELETE /api/internal/v1/data-loader/plans/*',
             authPolicy: AuthPolicy.disabled,
             disableCsrf: true,
         },
