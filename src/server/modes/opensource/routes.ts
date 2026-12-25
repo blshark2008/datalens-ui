@@ -519,6 +519,20 @@ function getDataLensRoutes({
             authPolicy: AuthPolicy.disabled,
             disableCsrf: true,
         },
+
+        // Единый серверный дефолт подключения (для страниц планов и ручных данных).
+        getDefaultConnection: {
+            handler: (_req: Request, res: Response) => {
+                res.json({
+                    connectionId: process.env.DEFAULT_CONNECTION_ID || '',
+                    connectionName: process.env.DEFAULT_CONNECTION_NAME || '',
+                });
+            },
+            ...server,
+            route: 'GET /api/internal/v1/default-connection',
+            authPolicy: AuthPolicy.disabled,
+            disableCsrf: true,
+        },
 		
 		
         // === Dashboard Permissions API ===

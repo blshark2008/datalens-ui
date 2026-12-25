@@ -24,6 +24,11 @@ type Message = {
     text: string;
 };
 
+type ConnectionOption = {
+    entry_id: string;
+    name: string;
+};
+
 const TABLE_CONFIG: Record<TableName, {label: string; columns: ColumnDef[]}> = {
     planmp: {
         label: 'План МП',
@@ -103,11 +108,35 @@ async function api<T = any>(url: string, options?: RequestInit): Promise<T> {
 
 const apiBase = (table: TableName) => `/api/internal/v1/data-loader/plans/${table}`;
 
+const withConnection = (connectionId: string) =>
+    connectionId ? `connectionId=${encodeURIComponent(connectionId)}` : '';
+
+// Запоминаем выбранное подключение, чтобы подставлять его по умолчанию в следующий раз.
+const CONNECTION_STORAGE_KEY = 'dl-plans-connection';
+
+const readStoredConnection = (): string => {
+    try {
+        return window.localStorage.getItem(CONNECTION_STORAGE_KEY) || '';
+    } catch {
+        return '';
+    }
+};
+
+const storeConnection = (connectionId: string) => {
+    try {
+        window.localStorage.setItem(CONNECTION_STORAGE_KEY, connectionId);
+    } catch {
+        // игнорируем недоступность localStorage
+    }
+};
+
 export const PlansApp: React.FC = () => {
     const currentYear = new Date().getFullYear();
 
     const [table, setTable] = useState<TableName>('planmp');
     const [year, setYear] = useState<number>(currentYear);
+    const [connectionId, setConnectionId] = useState<string>(() => readStoredConnection());
+    const [connections, setConnections] = useState<ConnectionOption[]>([]);
     const [rows, setRows] = useState<Row[]>([]);
     const [prevRows, setPrevRows] = useState<Row[]>([]);
     const [nextYearHasData, setNextYearHasData] = useState(false);
@@ -130,6 +159,11 @@ export const PlansApp: React.FC = () => {
             .map((y) => ({value: String(y), content: String(y)}));
     }, [currentYear, year]);
 
+    const connectionOptions = useMemo(
+        () => connections.map((c) => ({value: c.entry_id, content: c.name})),
+        [connections],
+    );
+
     const prevKeyMap = useMemo(() => {
         const map = new Map<string, number | null>();
         prevRows.forEach((r) => map.set(rowKey(table, r), r.p_count));
@@ -143,11 +177,16 @@ export const PlansApp: React.FC = () => {
     }, []);
 
     const load = useCallback(
-        async (t: TableName, y: number) => {
+        async (t: TableName, y: number, conn: string) => {
             setLoading(true);
             setMessage(null);
             try {
-                const data = await api(`${apiBase(t)}?year=${y}`);
+                const qs = [`year=${y}`];
+                const connQs = withConnection(conn);
+                if (connQs) {
+                    qs.push(connQs);
+                }
+                const data = await api(`${apiBase(t)}?${qs.join('&')}`);
                 applyResponse(data);
             } catch (e: any) {
                 setRows([]);
@@ -162,8 +201,26 @@ export const PlansApp: React.FC = () => {
     );
 
     useEffect(() => {
-        load(table, year);
-    }, [table, year, load]);
+        load(table, year, connectionId);
+    }, [table, year, connectionId, load]);
+
+    useEffect(() => {
+        api<{connections: ConnectionOption[]}>('/api/v1/connections')
+            .then((data) => setConnections(data.connections || []))
+            .catch(() => undefined);
+    }, []);
+
+    // Единый серверный дефолт подключения (если пользователь ещё ничего не выбирал).
+    useEffect(() => {
+        api<{connectionId: string}>('/api/internal/v1/default-connection')
+            .then((data) => {
+                const def = data.connectionId || '';
+                if (def) {
+                    setConnectionId((prev) => prev || def);
+                }
+            })
+            .catch(() => undefined);
+    }, []);
 
     const updateCell = useCallback((index: number, field: string, value: string) => {
         setRows((prev) => prev.map((row, i) => (i === index ? {...row, [field]: value} : row)));
@@ -182,7 +239,9 @@ export const PlansApp: React.FC = () => {
             const row = rows[index];
             if (row && row.id) {
                 try {
-                    await api(`${apiBase(table)}/${row.id}`, {method: 'DELETE'});
+                    const connQs = withConnection(connectionId);
+                    const suffix = connQs ? `?${connQs}` : '';
+                    await api(`${apiBase(table)}/${row.id}${suffix}`, {method: 'DELETE'});
                 } catch (e: any) {
                     setMessage({type: 'error', text: e.message});
                     return;
@@ -190,7 +249,7 @@ export const PlansApp: React.FC = () => {
             }
             setRows((prev) => prev.filter((_, i) => i !== index));
         },
-        [rows, table],
+        [rows, table, connectionId],
     );
 
     const save = useCallback(async () => {
@@ -200,7 +259,7 @@ export const PlansApp: React.FC = () => {
             const data = await api(apiBase(table), {
                 method: 'PUT',
                 headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({year, rows}),
+                body: JSON.stringify({year, rows, connectionId: connectionId || undefined}),
             });
             applyResponse(data);
             setMessage({type: 'success', text: data.message || 'План сохранён'});
@@ -209,7 +268,7 @@ export const PlansApp: React.FC = () => {
         } finally {
             setSaving(false);
         }
-    }, [table, year, rows, applyResponse]);
+    }, [table, year, rows, connectionId, applyResponse]);
 
     const copyToNextYear = useCallback(async () => {
         setSaving(true);
@@ -218,7 +277,10 @@ export const PlansApp: React.FC = () => {
             const data = await api(`${apiBase(table)}/copy`, {
                 method: 'POST',
                 headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({from_year: year}),
+                body: JSON.stringify({
+                    from_year: year,
+                    connectionId: connectionId || undefined,
+                }),
             });
             setYear(data.to_year);
             setMessage({
@@ -230,7 +292,7 @@ export const PlansApp: React.FC = () => {
         } finally {
             setSaving(false);
         }
-    }, [table, year]);
+    }, [table, year, connectionId]);
 
     const copyDisabled = loading || saving || nextYearHasData;
 
@@ -263,6 +325,27 @@ export const PlansApp: React.FC = () => {
                         marginBottom: '16px',
                     }}
                 >
+                    <div style={{minWidth: '260px', flex: '1 1 260px'}}>
+                        <Text variant="body-1" style={{display: 'block', marginBottom: '4px'}}>
+                            Подключение
+                        </Text>
+                        <Select
+                            value={connectionId ? [connectionId] : []}
+                            placeholder={
+                                connectionOptions.length
+                                    ? 'Выберите подключение'
+                                    : 'Подключения не найдены'
+                            }
+                            filterable
+                            options={connectionOptions}
+                            onUpdate={(val) => {
+                                const next = val[0] || '';
+                                setConnectionId(next);
+                                storeConnection(next);
+                            }}
+                        />
+                    </div>
+
                     <div style={{minWidth: '120px'}}>
                         <Text variant="body-1" style={{display: 'block', marginBottom: '4px'}}>
                             Год

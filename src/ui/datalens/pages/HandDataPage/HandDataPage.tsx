@@ -17,6 +17,25 @@ const b = block('dl-hand-data-page');
 
 const API_BASE = '/api/v1';
 
+// Запоминаем выбранное подключение, чтобы подставлять его по умолчанию в следующий раз.
+const CONNECTION_STORAGE_KEY = 'dl-hand-data-connection';
+
+const readStoredConnection = (): string => {
+    try {
+        return window.localStorage.getItem(CONNECTION_STORAGE_KEY) || '';
+    } catch {
+        return '';
+    }
+};
+
+const storeConnection = (connectionId: string) => {
+    try {
+        window.localStorage.setItem(CONNECTION_STORAGE_KEY, connectionId);
+    } catch {
+        // игнорируем недоступность localStorage
+    }
+};
+
 const toApiName = (n: string) => {
     const s = n.toLowerCase().replace(/[^a-z0-9_]/g, '_');
     return s.startsWith('hand_') ? s : 'hand_' + s;
@@ -446,7 +465,9 @@ export default function HandDataPage() {
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
     const [connections, setConnections] = useState<{entry_id: string; name: string}[]>([]);
-    const [selectedConnection, setSelectedConnection] = useState<string>('');
+    const [selectedConnection, setSelectedConnection] = useState<string>(() =>
+        readStoredConnection(),
+    );
 
     const [createOpen, setCreateOpen] = useState(false);
     const [addFieldOpen, setAddFieldOpen] = useState(false);
@@ -466,6 +487,19 @@ export default function HandDataPage() {
     useEffect(() => {
         fetchConnections();
     }, [fetchConnections]);
+
+    // Единый серверный дефолт подключения (если пользователь ещё ничего не выбирал).
+    useEffect(() => {
+        fetch('/api/internal/v1/default-connection')
+            .then((r) => (r.ok ? r.json() : null))
+            .then((data) => {
+                const def = data && data.connectionId ? data.connectionId : '';
+                if (def) {
+                    setSelectedConnection((prev) => prev || def);
+                }
+            })
+            .catch(() => undefined);
+    }, []);
 
     /* tables list */
     const fetchTables = useCallback(async () => {
@@ -590,6 +624,7 @@ export default function HandDataPage() {
 
     const handleSelectConnection = (val: string) => {
         setSelectedConnection(val);
+        storeConnection(val);
         setSelectedTable(null);
         setColumns([]);
         setRows([]);
