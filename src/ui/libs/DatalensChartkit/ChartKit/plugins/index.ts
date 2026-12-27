@@ -4,6 +4,7 @@ import {IndicatorPlugin} from '@gravity-ui/chartkit/indicator';
 import {YagrPlugin} from '@gravity-ui/chartkit/yagr';
 
 import {AdvancedChartPlugin} from './AdvancedChart';
+import {ChoroplethPlugin} from './Choropleth';
 import {HighchartsMapPlugin} from './HighchartsMap';
 import {MarkupPlugin} from './Markup';
 import {MetricPlugin} from './Metric';
@@ -11,6 +12,8 @@ import {TablePlugin} from './Table';
 import {YandexMapPlugin} from './YandexMap';
 
 export {MetricPlugin} from './Metric';
+export {ChoroplethPlugin} from './Choropleth';
+export type {ChoroplethWidgetData, ChoroplethWidgetProps, ChoroplethPayload} from './Choropleth';
 export {HighchartsMapPlugin} from './HighchartsMap';
 export {YandexMapPlugin} from './YandexMap';
 export type {MetricWidgetData, MetricWidgetProps} from './Metric/types';
@@ -22,6 +25,7 @@ export const getChartkitPlugins = () => [
     YagrPlugin,
     IndicatorPlugin,
     MetricPlugin,
+    ChoroplethPlugin,
     HighchartsMapPlugin,
     YandexMapPlugin,
     HighchartsPlugin,

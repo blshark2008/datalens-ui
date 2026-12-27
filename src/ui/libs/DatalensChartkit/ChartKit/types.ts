@@ -14,6 +14,7 @@ import type {
 
 import type YandexMap from './modules/yandex-map/yandex-map';
 import type {
+    ChoroplethWidgetData,
     HighchartsMapWidgetData,
     MarkupWidgetData,
     MetricWidgetData,
@@ -53,6 +54,10 @@ declare module '@gravity-ui/chartkit' {
         highchartsmap: {
             data: HighchartsMapWidgetData;
             widget: Highcharts.Chart;
+        };
+        choropleth: {
+            data: ChoroplethWidgetData;
+            widget: unknown;
         };
         yandexmap: {
             data: YandexMapWidgetData;

@@ -89,6 +89,12 @@ export const getChartkitType = (data?: LoadedWidgetData): ChartKitType | undefin
             break;
         }
 
+        case 'choropleth': {
+            chartkitType = 'choropleth';
+
+            break;
+        }
+
         case 'table': {
             const isWizardOrQl = get(data, 'isNewWizard') || get(data, 'isQL');
 

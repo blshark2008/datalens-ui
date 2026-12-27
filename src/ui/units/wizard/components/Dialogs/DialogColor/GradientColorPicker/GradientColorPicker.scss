@@ -1,0 +1,13 @@
+.gradient-color-picker {
+    &__swatch {
+        display: inline-block;
+        width: 18px;
+        height: 18px;
+        border-radius: 3px;
+        border: 1px solid var(--g-color-line-generic);
+    }
+
+    &__popup {
+        padding: var(--g-spacing-2);
+    }
+}

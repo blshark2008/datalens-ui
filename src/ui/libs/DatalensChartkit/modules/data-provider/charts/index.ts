@@ -108,6 +108,7 @@ type EntitiesType =
     | 'table_wizard_node'
     | 'metric_node'
     | 'metric_wizard_node'
+    | 'choropleth_wizard_node'
     | 'ymap_node'
     | 'ymap_wizard_node'
     | 'markdown_node'

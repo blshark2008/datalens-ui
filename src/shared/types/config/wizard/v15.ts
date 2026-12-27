@@ -83,6 +83,8 @@ export type V15CommonSharedExtraSettings = {
     mapCenterMode?: MapCenterModes;
     mapCenterValue?: string | null;
     preserveWhiteSpace?: boolean;
+    // Режим подписи контурной карты регионов: none | value | pie | both.
+    choroplethLabelMode?: 'none' | 'value' | 'pie' | 'both';
 } & MetricFontSettings;
 
 export type V15NavigatorSettings = {
@@ -309,6 +311,14 @@ export type V15ColorsConfig = {
     palette?: string;
     colorMode?: ColorMode;
     nullMode?: GradientNullMode;
+    // Кастомные цвета градиента: для малых (min) и больших (max) значений.
+    gradientMinColor?: string;
+    gradientMaxColor?: string;
+    // Отдельный градиент для круговых диаграмм (пузырьков) карты регионов.
+    gradientPiePalette?: string;
+    gradientPieReversed?: boolean;
+    gradientPieMinColor?: string;
+    gradientPieMaxColor?: string;
 };
 
 export type LineShapeSettings = {

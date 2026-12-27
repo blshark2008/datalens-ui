@@ -34,10 +34,23 @@ export const getChartColorsConfig = ({
 
     let colors: string[] = fallbackColors;
     let gradientColors: string[] = fallbackGradientColors;
+    let gradientPieColors: string[] | undefined;
 
     if (colorsConfig.gradientPalette) {
         gradientColors =
             loadedColorPalettes[colorsConfig.gradientPalette]?.colors || fallbackGradientColors;
+    }
+
+    // Отдельный градиент для круговых диаграмм (пузырьков) карты регионов.
+    if (colorsConfig.gradientPiePalette) {
+        const fallbackPieGradientColors = selectAvailableGradientsColors(
+            (colorsConfig.gradientMode as GradientType | undefined) || GradientType.TWO_POINT,
+            colorsConfig.gradientPiePalette,
+        );
+
+        gradientPieColors =
+            loadedColorPalettes[colorsConfig.gradientPiePalette]?.colors ||
+            fallbackPieGradientColors;
     }
 
     if (colorsConfig.palette) {
@@ -48,6 +61,7 @@ export const getChartColorsConfig = ({
         ...colorsConfig,
         colors,
         gradientColors,
+        gradientPieColors,
         loadedColorPalettes,
         availablePalettes,
     };

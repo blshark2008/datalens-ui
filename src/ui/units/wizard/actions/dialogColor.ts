@@ -8,6 +8,7 @@ import type {
     ServerField,
 } from 'shared';
 import {closeDialog, openDialog} from 'store/actions/dialog';
+
 import type {DatalensGlobalState} from 'ui';
 
 import type {OpenDialogColorArgs} from '../components/Dialogs/DialogColor/DialogColor';
@@ -50,6 +51,12 @@ export interface GradientState {
     gradientPalette: string;
     validationStatus?: ValidationStatus;
     nullMode?: GradientNullMode;
+    gradientMinColor?: string;
+    gradientMaxColor?: string;
+    gradientPiePalette?: string;
+    gradientPieReversed?: boolean;
+    gradientPieMinColor?: string;
+    gradientPieMaxColor?: string;
 }
 
 export const RESET_DIALOG_COLOR_STATE = Symbol('wizard/dialogColor/RESET_DIALOG_COLOR_STATE');
@@ -157,6 +164,18 @@ export function prepareDialogColorState(props: {
             rightThreshold: colorsConfig?.rightThreshold || defaultGradientState.rightThreshold,
             gradientPalette: colorsConfig?.gradientPalette || defaultGradientState.gradientPalette,
             nullMode: colorsConfig?.nullMode || defaultGradientState.nullMode,
+            gradientMinColor:
+                colorsConfig?.gradientMinColor || defaultGradientState.gradientMinColor,
+            gradientMaxColor:
+                colorsConfig?.gradientMaxColor || defaultGradientState.gradientMaxColor,
+            gradientPiePalette:
+                colorsConfig?.gradientPiePalette || defaultGradientState.gradientPiePalette,
+            gradientPieReversed:
+                colorsConfig?.gradientPieReversed || defaultGradientState.gradientPieReversed,
+            gradientPieMinColor:
+                colorsConfig?.gradientPieMinColor || defaultGradientState.gradientPieMinColor,
+            gradientPieMaxColor:
+                colorsConfig?.gradientPieMaxColor || defaultGradientState.gradientPieMaxColor,
         };
 
         const gradients = selectAvailableClientGradients(getState(), gradientState.gradientMode);

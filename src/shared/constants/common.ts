@@ -70,6 +70,7 @@ export const WIZARD_CHART_NODE = {
     metric_wizard_node: 'statface_metric',
     markup_wizard_node: 'config',
     d3_wizard_node: 'config',
+    choropleth_wizard_node: 'statface_graph',
 };
 
 export const QL_CHART_NODE = {

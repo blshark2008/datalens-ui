@@ -6,6 +6,7 @@ export enum WizardType {
     MarkupWizardNode = 'markup_wizard_node',
     TimeseriesWizardNode = 'timeseries_wizard_node',
     GravityChartsWizardNode = 'd3_wizard_node',
+    ChoroplethWizardNode = 'choropleth_wizard_node',
 }
 
 export enum LegacyEditorType {

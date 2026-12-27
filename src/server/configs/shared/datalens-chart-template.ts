@@ -56,6 +56,9 @@ export default {
             case 'heatmap': {
                 return 'ymap_wizard_node';
             }
+            case WizardVisualizationId.Choropleth: {
+                return 'choropleth_wizard_node';
+            }
             case WizardVisualizationId.Metric: {
                 const {placeholders} = config.visualization;
                 // @ts-ignore will be removed after migration to v5

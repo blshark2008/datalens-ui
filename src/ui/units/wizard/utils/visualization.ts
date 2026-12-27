@@ -9,6 +9,7 @@ import {
     AREA_VISUALIZATION,
     BAR_100P_VISUALIZATION,
     BAR_VISUALIZATION,
+    CHOROPLETH_VISUALIZATION,
     COLUMN_100P_VISUALIZATION,
     COLUMN_VISUALIZATION,
     COMBINED_CHART_VISUALIZATION,
@@ -73,6 +74,8 @@ export function getAvailableVisualizations(options?: ChartkitGlobalSettings) {
     if (isEnabledFeature(Feature.FunnelChart)) {
         items.push(FUNNEL_VISUALIZATION);
     }
+
+    items.push(CHOROPLETH_VISUALIZATION);
 
     if (isYandexMapEnabled) {
         items.push(

@@ -79,6 +79,14 @@ export interface ColorsConfig {
     palette?: string;
     colorMode?: ColorMode;
     nullMode?: GradientNullMode;
+    // Кастомные цвета градиента: для малых (min) и больших (max) значений.
+    gradientMinColor?: string;
+    gradientMaxColor?: string;
+    // Отдельный градиент для круговых диаграмм (пузырьков) карты регионов.
+    gradientPiePalette?: string;
+    gradientPieReversed?: boolean;
+    gradientPieMinColor?: string;
+    gradientPieMaxColor?: string;
 }
 
 export enum LabelsPositions {
@@ -129,6 +137,13 @@ export type MetricFontSettings = {
     metricFontColorIndex?: number;
 };
 
+// Режим подписи для контурной карты регионов (choropleth).
+//   none  — без подписей;
+//   value — подпись со значением в районе центра субъекта;
+//   pie   — круговая диаграмма (пузырёк), диаметр зависит от значения;
+//   both  — совмещение подписи со значением и круговой диаграммы.
+export type ChoroplethLabelMode = 'none' | 'value' | 'pie' | 'both';
+
 export type CommonSharedExtraSettings = {
     title?: string;
     titleMode?: 'show' | 'hide';
@@ -159,6 +174,7 @@ export type CommonSharedExtraSettings = {
     mapCenterMode?: MapCenterModes;
     mapCenterValue?: string | null;
     preserveWhiteSpace?: boolean;
+    choroplethLabelMode?: ChoroplethLabelMode;
 } & MetricFontSettings;
 
 interface CommonShared {
@@ -240,7 +256,8 @@ export interface GraphShared extends CommonShared {
             | WizardVisualizationId.Donut
             | WizardVisualizationId.Scatter
             | WizardVisualizationId.Treemap
-            | WizardVisualizationId.Funnel;
+            | WizardVisualizationId.Funnel
+            | WizardVisualizationId.Choropleth;
         iconProps: VisualizationIconProps;
         name: string;
         hidden?: boolean;

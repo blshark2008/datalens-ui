@@ -57,6 +57,21 @@ export const buildHighchartsConfigPrivate = (args: {
         };
     }
 
+    if (shared.visualization.id === WizardVisualizationId.Choropleth) {
+        // Цветовая шкала для контурной карты регионов (choropleth).
+        // min/max Highcharts вычисляет автоматически по данным.
+        return {
+            colorAxis: {
+                type: 'linear',
+                minColor: '#ffffff',
+                maxColor: '#1A47AE',
+            },
+            legend: {
+                symbolWidth: 400,
+            },
+        };
+    }
+
     const tooltip: Highcharts.Options['tooltip'] = {};
     let legend: ExtendedHighchartsLegendOptions = {};
     let colorAxis: Highcharts.Options['colorAxis'];

@@ -14,6 +14,7 @@ import prepareBackendPivotTableData from '../../../preparers/backend-pivot-table
 import type {PivotData} from '../../../preparers/backend-pivot-table/types';
 import {prepareGravityChartBarX, prepareHighchartsBarX} from '../../../preparers/bar-x';
 import {prepareGravityChartsBarY, prepareHighchartsBarY} from '../../../preparers/bar-y';
+import {prepareChoropleth} from '../../../preparers/choropleth';
 import prepareFlatTableData from '../../../preparers/flat-table';
 import prepareGeopointData from '../../../preparers/geopoint';
 import prepareGeopolygonData from '../../../preparers/geopolygon';
@@ -245,6 +246,11 @@ export default ({
         case 'polyline':
             prepare = preparePolylineData;
             rowsLimit = 40000;
+            break;
+
+        case WizardVisualizationId.Choropleth:
+            prepare = prepareChoropleth;
+            rowsLimit = 4000;
             break;
     }
 

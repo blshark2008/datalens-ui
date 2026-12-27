@@ -3,6 +3,7 @@ import workerPool from 'workerpool';
 import type {ServerChartsConfig, Shared} from '../../../../../shared';
 import {WizardVisualizationId, isGravityChartsVisualization} from '../../../../../shared';
 import {getTranslationFn} from '../../../../../shared/modules/language';
+import {loadRuRegionsGeo} from '../../../../modes/charts/plugins/datalens/preparers/choropleth/ru-regions-geo-store';
 import {datalensModule} from '../../../../modes/charts/plugins/datalens/private-module';
 import {mapChartsConfigToServerConfig} from '../../../../modes/charts/plugins/datalens/utils/config-helpers';
 import type {ResolvedSource} from '../../../../modes/charts/plugins/types';
@@ -146,6 +147,19 @@ const worker: WizardWorker = {
         datalensModule.setConsole(console);
 
         const serverChartConfig = mapChartsConfigToServerConfig(shared as ServerChartsConfig);
+
+        // Для контурной карты регионов контуры грузятся из мета-БД (кэшируются в памяти воркера).
+        if (serverChartConfig?.visualization?.id === WizardVisualizationId.Choropleth) {
+            try {
+                await loadRuRegionsGeo();
+            } catch (error) {
+                console.log(
+                    '[choropleth] failed to load ru regions geo from DB',
+                    error instanceof Error ? error.message : String(error),
+                );
+            }
+        }
+
         const shouldUseGravityCharts = isGravityChartsVisualization({
             features,
             id: serverChartConfig?.visualization?.id,

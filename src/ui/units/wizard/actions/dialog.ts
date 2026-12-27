@@ -262,6 +262,11 @@ export function openDialogColors({item, onApply, colorSectionFields}: OpenDialog
             extra.polygonBorders = true;
         }
 
+        // Карта регионов: даём выбрать кастомные цвета начала/конца градиента заливки.
+        if (subVisualization.id === WizardVisualizationId.Choropleth) {
+            extra.allowCustomGradientColors = true;
+        }
+
         if (dataset) {
             const y2Placeholder = placeholders.find((placeholder) => placeholder.id === 'y2');
             const heatmapPlaceholder = placeholders.find(

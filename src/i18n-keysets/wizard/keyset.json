@@ -1244,6 +1244,10 @@
       "en": "APPROVED",
       "ru": "APPROVED"
     },
+    "label_visualization-choropleth": {
+      "en": "APPROVED",
+      "ru": "APPROVED"
+    },
     "label_visualization-column": {
       "en": "APPROVED",
       "ru": "APPROVED"
@@ -1469,6 +1473,10 @@
       "ru": "APPROVED"
     },
     "section_polyline": {
+      "en": "APPROVED",
+      "ru": "APPROVED"
+    },
+    "section_region": {
       "en": "APPROVED",
       "ru": "APPROVED"
     },

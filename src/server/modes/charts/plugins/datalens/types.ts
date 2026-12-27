@@ -70,6 +70,8 @@ export type BackendPivotTableCellCustom = {
 export interface ChartColorsConfig extends ServerColorsConfig {
     colors: string[];
     gradientColors: string[];
+    // Разрешённые цвета отдельного градиента для круговых диаграмм карты регионов.
+    gradientPieColors?: string[];
     loadedColorPalettes: Record<string, ColorPalette>;
     availablePalettes: Record<string, Palette>;
 }

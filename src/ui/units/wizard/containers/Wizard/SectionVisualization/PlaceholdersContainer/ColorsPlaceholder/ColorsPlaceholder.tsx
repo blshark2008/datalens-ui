@@ -14,14 +14,15 @@ import {
     isFieldHierarchy,
 } from 'shared';
 import {isChartSupportMultipleColors} from 'shared/modules/colors/common-helpers';
-import type {DatalensGlobalState} from 'ui';
-import {isEnabledFeature} from 'ui/utils/isEnabledFeature';
 import {selectDataset} from 'units/wizard/selectors/dataset';
 import {
     selectColors,
     selectColorsConfig,
     selectFilters,
 } from 'units/wizard/selectors/visualization';
+
+import type {DatalensGlobalState} from 'ui';
+import {isEnabledFeature} from 'ui/utils/isEnabledFeature';
 
 import {getChartType} from '../../../../../../ql/store/reducers/ql';
 import {openDialogColors} from '../../../../../actions/dialog';
@@ -138,11 +139,21 @@ class ColorsPlaceholder extends React.Component<Props> {
             isEnabledFeature(Feature.MultipleColorsInVisualization) &&
             isChartSupportMultipleColors(chartType ?? '', visualization.id);
 
-        const item = getDialogItem({
+        let item = getDialogItem({
             items: colors,
             placeholders,
             visualizationId: visualization.id,
         });
+
+        // Карта регионов: если поле цвета не выбрано, открываем настройки по мере,
+        // чтобы были доступны начальный и конечный цвета градиента заливки.
+        if (
+            visualization.id === WizardVisualizationId.Choropleth &&
+            Array.isArray(item) &&
+            item.length
+        ) {
+            item = item[0];
+        }
 
         this.props.openDialogColors({
             item,
@@ -158,6 +169,12 @@ class ColorsPlaceholder extends React.Component<Props> {
     private shouldRenderSettings() {
         const {colors, visualization} = this.props;
         const {placeholders} = visualization;
+
+        // Карта регионов: настройки цвета (начальный/конечный цвет градиента заливки)
+        // должны быть доступны, даже если поле цвета ещё не выбрано.
+        if (visualization.id === WizardVisualizationId.Choropleth) {
+            return Boolean(placeholders[1] && placeholders[1].items.length);
+        }
 
         if (visualization.id === WizardVisualizationId.Funnel) {
             return colors.length > 0;

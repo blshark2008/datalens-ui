@@ -59,6 +59,7 @@ export function getDefaultRunners() {
                 'markup_wizard_node',
                 'timeseries_wizard_node',
                 'd3_wizard_node',
+                'choropleth_wizard_node',
             ]),
             safeConfig: true,
             handler: runWizardChart,

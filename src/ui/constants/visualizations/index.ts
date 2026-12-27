@@ -21,7 +21,9 @@ export * from './metric';
 export * from './combined-chart';
 export * from './scatter';
 export * from './funnel';
+export * from './choropleth';
 
+import {CHOROPLETH_VISUALIZATION} from './choropleth';
 import {COMBINED_CHART_VISUALIZATION} from './combined-chart';
 import {DONUT_VISUALIZATION} from './donut';
 import {FLAT_TABLE_VISUALIZATION} from './flatTable';
@@ -191,6 +193,7 @@ export const VISUALIZATION_IDS = {
     POLYLINE: POLYLINE_VISUALIZATION.id,
     DONUT: DONUT_VISUALIZATION.id,
     COMBINED_CHART: COMBINED_CHART_VISUALIZATION.id,
+    CHOROPLETH: CHOROPLETH_VISUALIZATION.id,
 };
 
 export const VISUALIZATIONS_BY_ID = {
@@ -215,4 +218,5 @@ export const VISUALIZATIONS_BY_ID = {
     [POLYLINE_VISUALIZATION.id]: POLYLINE_VISUALIZATION,
     [DONUT_VISUALIZATION.id]: DONUT_VISUALIZATION,
     [COMBINED_CHART_VISUALIZATION.id]: COMBINED_CHART_VISUALIZATION,
+    [CHOROPLETH_VISUALIZATION.id]: CHOROPLETH_VISUALIZATION,
 };

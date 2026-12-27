@@ -36,6 +36,7 @@ import type {PivotData} from '../preparers/backend-pivot-table/types';
 import {prepareGravityChartBarX, prepareHighchartsBarX} from '../preparers/bar-x';
 import {prepareGravityChartsBarY, prepareHighchartsBarY} from '../preparers/bar-y';
 import prepareFlatTableData from '../preparers/flat-table';
+import {prepareChoropleth} from '../preparers/choropleth';
 import {prepareFunnel} from '../preparers/funnel';
 import prepareGeopointData from '../preparers/geopoint';
 import prepareGeopointWithClusterData from '../preparers/geopoint-with-cluster';
@@ -586,6 +587,11 @@ function prepareSingleResult({
         case WizardVisualizationId.Funnel:
             prepare = prepareFunnel;
             rowsLimit = 800;
+            break;
+
+        case WizardVisualizationId.Choropleth:
+            prepare = prepareChoropleth;
+            rowsLimit = 4000;
             break;
 
         case 'flatTable':

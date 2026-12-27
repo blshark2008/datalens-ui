@@ -12,11 +12,6 @@ import type {Dispatch} from 'redux';
 import {bindActionCreators} from 'redux';
 import type {ColorsConfig, Field} from 'shared';
 import {ColorMode, getFieldUISettings, isMeasureValue} from 'shared';
-import type {DatalensGlobalState} from 'ui';
-import {
-    ALLOWED_FOR_NULL_MODE_VISUALIZATIONS,
-    DEFAULT_PALETTE_STATE,
-} from 'ui/units/wizard/constants/dialogColor';
 import {setDialogColorPaletteState} from 'units/wizard/actions/dialogColor';
 import {selectDataset, selectParameters} from 'units/wizard/selectors/dataset';
 import {selectUpdates} from 'units/wizard/selectors/preview';
@@ -25,6 +20,12 @@ import {
     selectFilters,
     selectVisualization,
 } from 'units/wizard/selectors/visualization';
+
+import type {DatalensGlobalState} from 'ui';
+import {
+    ALLOWED_FOR_NULL_MODE_VISUALIZATIONS,
+    DEFAULT_PALETTE_STATE,
+} from 'ui/units/wizard/constants/dialogColor';
 
 import {
     isGradientDialog,
@@ -44,6 +45,8 @@ export interface ExtraSettings {
     polygonBorders?: boolean;
     numericDimensionByGradient?: boolean;
     extraDistinctsForDiscreteMode?: string[];
+    // Показывает выбор кастомных цветов начала/конца градиента (карта регионов).
+    allowCustomGradientColors?: boolean;
 }
 
 interface OwnProps {
@@ -224,6 +227,12 @@ class DialogColorComponent extends React.Component<Props, State> {
                 middleThreshold,
                 rightThreshold,
                 nullMode,
+                gradientMinColor,
+                gradientMaxColor,
+                gradientPiePalette,
+                gradientPieReversed,
+                gradientPieMinColor,
+                gradientPieMaxColor,
             } = this.props.gradientState;
 
             config = {
@@ -237,6 +246,12 @@ class DialogColorComponent extends React.Component<Props, State> {
                 rightThreshold,
                 colorMode,
                 nullMode,
+                gradientMinColor,
+                gradientMaxColor,
+                gradientPiePalette,
+                gradientPieReversed,
+                gradientPieMinColor,
+                gradientPieMaxColor,
             };
 
             return config;

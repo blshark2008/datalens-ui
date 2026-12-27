@@ -7,17 +7,18 @@ import block from 'bem-cn-lite';
 import DialogManager from 'components/DialogManager/DialogManager';
 import {I18n} from 'i18n';
 import {useSelector} from 'react-redux';
+import {selectExtraSettings} from 'units/wizard/selectors/widget';
+
 import {CHART_SETTINGS} from 'ui/constants/visualizations';
 import {DialogRadioButtons} from 'ui/units/wizard/components/Dialogs/components/DialogRadioButtons/DialogRadioButtons';
 import {DialogRow} from 'ui/units/wizard/components/Dialogs/components/DialogRow/DialogRow';
-import {selectExtraSettings} from 'units/wizard/selectors/widget';
 
 import type {
+    ChoroplethLabelMode,
     CommonSharedExtraSettings,
     LabelsPositions,
-    WizardVisualizationId,
 } from '../../../../../../shared';
-import {VISUALIZATIONS_WITH_LABELS_POSITION} from '../../../../../../shared';
+import {VISUALIZATIONS_WITH_LABELS_POSITION, WizardVisualizationId} from '../../../../../../shared';
 
 import './DialogLabelSettings.scss';
 
@@ -32,6 +33,7 @@ const dialogRowCustomProps = {
 export type LabelSettings = {
     labelsPosition?: LabelsPositions;
     overlap?: string;
+    choroplethLabelMode?: ChoroplethLabelMode;
 };
 
 type Props = {
@@ -57,17 +59,31 @@ const overlapItems: SegmentedRadioGroupOptionProps[] = [
     {value: CHART_SETTINGS.OVERLAP.OFF, content: i18n('label_off')},
 ];
 
+// Режим подписи для контурной карты регионов: без подписей / значение / круговая диаграмма.
+const choroplethLabelModeItems: SegmentedRadioGroupOptionProps[] = [
+    {value: 'none', content: i18n('label_off')},
+    {value: 'value', content: i18n('label_value')},
+    {value: 'pie', content: i18n('label_visualization-pie')},
+    {
+        value: 'both',
+        content: `${i18n('label_value')} + ${i18n('label_visualization-pie')}`,
+    },
+];
+
 export const DialogLabelSettings: React.FC<Props> = (props) => {
     const {onApply, onClose, visualizationId} = props;
     const shouldUsePositionSetting = VISUALIZATIONS_WITH_LABELS_POSITION.has(visualizationId);
+    const isChoropleth = visualizationId === WizardVisualizationId.Choropleth;
 
     const {
         labelsPosition = CHART_SETTINGS.LABELS_POSITION.INSIDE,
         overlap = CHART_SETTINGS.OVERLAP.OFF,
+        choroplethLabelMode = 'none',
     } = useSelector(selectExtraSettings) as CommonSharedExtraSettings;
     const [state, setState] = useState<LabelSettings>({
         labelsPosition,
         overlap,
+        ...(isChoropleth ? {choroplethLabelMode} : {}),
     });
 
     const handleLabelPositionUpdate = (value: string) => {
@@ -76,6 +92,10 @@ export const DialogLabelSettings: React.FC<Props> = (props) => {
 
     const handleOverlapUpdate = (value: string) => {
         setState({...state, overlap: value});
+    };
+
+    const handleChoroplethLabelModeUpdate = (value: string) => {
+        setState({...state, choroplethLabelMode: value as ChoroplethLabelMode});
     };
 
     const handleApplySettings = () => {
@@ -115,6 +135,20 @@ export const DialogLabelSettings: React.FC<Props> = (props) => {
                                 items={labelPositionItems}
                                 value={state.labelsPosition}
                                 onUpdate={handleLabelPositionUpdate}
+                            />
+                        }
+                    />
+                )}
+                {isChoropleth && (
+                    <DialogRow
+                        {...dialogRowCustomProps}
+                        title={i18n('label_type')}
+                        setting={
+                            <DialogRadioButtons
+                                qa="choropleth-label-mode-switcher"
+                                items={choroplethLabelModeItems}
+                                value={state.choroplethLabelMode ?? 'none'}
+                                onUpdate={handleChoroplethLabelModeUpdate}
                             />
                         }
                     />

@@ -20,16 +20,18 @@ import type {Dispatch} from 'redux';
 import {bindActionCreators} from 'redux';
 import type {Field, GradientPalettes} from 'shared';
 import {DialogColorQa, GradientType, isMeasureValue} from 'shared';
-import {selectDefaultClientGradient} from 'ui';
-import {NULLS_OPTIONS} from 'ui/units/wizard/constants/dialogColor';
-import {selectAvailableClientGradients} from 'ui/units/wizard/selectors/gradient';
 import type {GradientState} from 'units/wizard/actions/dialogColor';
 import {setDialogColorGradientState} from 'units/wizard/actions/dialogColor';
 import {GradientPalettePreview} from 'units/wizard/components/GradientPalettePreview/GradientPalettePreview';
 
+import {selectDefaultClientGradient} from 'ui';
+import {NULLS_OPTIONS} from 'ui/units/wizard/constants/dialogColor';
+import {selectAvailableClientGradients} from 'ui/units/wizard/selectors/gradient';
+
 import {SelectOptionWithIcon} from '../../../../../../components/SelectComponents';
 import {getGradientSelectorItems} from '../../../../utils/palette';
 import {validateThresholds} from '../../../../utils/wizard';
+import {GradientColorPicker} from '../GradientColorPicker/GradientColorPicker';
 
 import './DialogColorGradient.scss';
 
@@ -39,6 +41,8 @@ const HIDE = 'hide';
 export const AUTO = 'auto';
 const MANUAL = 'manual';
 const TOOLTIP_DELAY_CLOSING = 250;
+// Шаблонный градиент по умолчанию для круговых диаграмм.
+const DEFAULT_PIE_GRADIENT = 'orange-yellow';
 
 type StateProps = ReturnType<typeof mapStateToProps>;
 type DispatchProps = ReturnType<typeof mapDispatchToProps>;
@@ -47,6 +51,7 @@ interface Props extends StateProps, DispatchProps {
     gradientState: GradientState;
     extra?: {
         polygonBorders?: boolean;
+        allowCustomGradientColors?: boolean;
     };
     setGradientState: (newGradientState: Partial<GradientState>) => void;
     item: Field;
@@ -85,6 +90,12 @@ class DialogColorGradientBody extends React.Component<Props> {
             middleThreshold,
             rightThreshold,
             validationStatus,
+            gradientMinColor,
+            gradientMaxColor,
+            gradientPiePalette,
+            gradientPieReversed,
+            gradientPieMinColor,
+            gradientPieMaxColor,
         } = this.props.gradientState;
         const {extra = {}, item, gradients, canSetNullMode} = this.props;
 
@@ -100,6 +111,23 @@ class DialogColorGradientBody extends React.Component<Props> {
         if (reversed) {
             colors.reverse();
         }
+
+        // Отдельный шаблонный градиент для круговых диаграмм (пузырьков).
+        const piePaletteId = gradientPiePalette || DEFAULT_PIE_GRADIENT;
+        const piePalette = gradients[piePaletteId] || currentPalette;
+        const pieColors = [...piePalette.colors];
+
+        if (gradientPieReversed) {
+            pieColors.reverse();
+        }
+
+        // Значения кастомных цветов градиента; по умолчанию — крайние цвета палитры.
+        const customMinColor = gradientMinColor || colors[0];
+        const customMaxColor = gradientMaxColor || colors[colors.length - 1];
+
+        // Отдельный градиент для круговых диаграмм (пузырьков) карты регионов.
+        const customPieMinColor = gradientPieMinColor || pieColors[0];
+        const customPieMaxColor = gradientPieMaxColor || pieColors[pieColors.length - 1];
 
         const leftThresholdError = validationStatus?.left?.text;
         const middleThresholdError = validationStatus?.middle?.text;
@@ -148,40 +176,182 @@ class DialogColorGradientBody extends React.Component<Props> {
                         </RadioButton>
                     </FormRow>
                 )}
-                <Flex alignItems="center" className={b('row')}>
-                    <div className={b('palette-select')}>
-                        <Select
-                            value={[gradientPalette]}
-                            onUpdate={([gradientValue]) => {
+                {!extra.allowCustomGradientColors && (
+                    <Flex alignItems="center" className={b('row')}>
+                        <div className={b('palette-select')}>
+                            <Select
+                                value={[gradientPalette]}
+                                onUpdate={([gradientValue]) => {
+                                    this.props.setGradientState({
+                                        gradientPalette: gradientValue,
+                                    });
+                                }}
+                                className={b('select')}
+                                popupClassName={b('select-popup')}
+                                options={options}
+                                renderOption={(option) => {
+                                    return <SelectOptionWithIcon option={option} />;
+                                }}
+                                renderSelectedOption={(option) => {
+                                    return <SelectOptionWithIcon option={option} />;
+                                }}
+                            />
+                        </div>
+                        <GradientPalettePreview className={b('preview')} colors={colors} />
+                        <Button
+                            className={b('reverse-button')}
+                            view="flat"
+                            size="l"
+                            onClick={() => {
                                 this.props.setGradientState({
-                                    gradientPalette: gradientValue,
+                                    reversed: !reversed,
                                 });
                             }}
-                            className={b('select')}
-                            popupClassName={b('select-popup')}
-                            options={options}
-                            renderOption={(option) => {
-                                return <SelectOptionWithIcon option={option} />;
-                            }}
-                            renderSelectedOption={(option) => {
-                                return <SelectOptionWithIcon option={option} />;
-                            }}
-                        />
-                    </div>
-                    <GradientPalettePreview className={b('preview')} colors={colors} />
-                    <Button
-                        className={b('reverse-button')}
-                        view="flat"
-                        size="l"
-                        onClick={() => {
-                            this.props.setGradientState({
-                                reversed: !reversed,
-                            });
-                        }}
-                    >
-                        <Icon data={ArrowRightArrowLeft} width={24} />
-                    </Button>
-                </Flex>
+                        >
+                            <Icon data={ArrowRightArrowLeft} width={24} />
+                        </Button>
+                    </Flex>
+                )}
+                {extra.allowCustomGradientColors && (
+                    <React.Fragment>
+                        {/* Раздел «Карта»: шаблонный градиент и крайние цвета заливки. */}
+                        <div className={b('section')}>
+                            <div className={b('section-title')}>
+                                {i18n('wizard', 'label_visualization-choropleth')}
+                            </div>
+                            <div className={b('subsection-title')}>
+                                {i18n('wizard', 'label_gradient')}
+                            </div>
+                            <Flex alignItems="center" className={b('row')}>
+                                <div className={b('palette-select')}>
+                                    <Select
+                                        value={[gradientPalette]}
+                                        onUpdate={([gradientValue]) => {
+                                            this.props.setGradientState({
+                                                gradientPalette: gradientValue,
+                                            });
+                                        }}
+                                        className={b('select')}
+                                        popupClassName={b('select-popup')}
+                                        options={options}
+                                        renderOption={(option) => {
+                                            return <SelectOptionWithIcon option={option} />;
+                                        }}
+                                        renderSelectedOption={(option) => {
+                                            return <SelectOptionWithIcon option={option} />;
+                                        }}
+                                    />
+                                </div>
+                                <GradientPalettePreview className={b('preview')} colors={colors} />
+                                <Button
+                                    className={b('reverse-button')}
+                                    view="flat"
+                                    size="l"
+                                    onClick={() => {
+                                        this.props.setGradientState({
+                                            reversed: !reversed,
+                                        });
+                                    }}
+                                >
+                                    <Icon data={ArrowRightArrowLeft} width={24} />
+                                </Button>
+                            </Flex>
+                            <div className={b('subsection-title')}>
+                                {i18n('wizard', 'label_color-settings')}
+                            </div>
+                            <FormRow className={b('row')} label={i18n('wizard', 'label_min')}>
+                                <GradientColorPicker
+                                    value={customMinColor}
+                                    colors={colors}
+                                    onChange={(value) => {
+                                        this.props.setGradientState({gradientMinColor: value});
+                                    }}
+                                    qa="choropleth-gradient-min-color"
+                                />
+                            </FormRow>
+                            <FormRow className={b('row')} label={i18n('wizard', 'label_max')}>
+                                <GradientColorPicker
+                                    value={customMaxColor}
+                                    colors={colors}
+                                    onChange={(value) => {
+                                        this.props.setGradientState({gradientMaxColor: value});
+                                    }}
+                                    qa="choropleth-gradient-max-color"
+                                />
+                            </FormRow>
+                        </div>
+
+                        {/* Раздел «Круговая диаграмма»: свой градиент и крайние цвета. */}
+                        <div className={b('section')}>
+                            <div className={b('section-title')}>
+                                {i18n('wizard', 'label_visualization-pie')}
+                            </div>
+                            <div className={b('subsection-title')}>
+                                {i18n('wizard', 'label_gradient')}
+                            </div>
+                            <Flex alignItems="center" className={b('row')}>
+                                <div className={b('palette-select')}>
+                                    <Select
+                                        value={[piePaletteId]}
+                                        onUpdate={([gradientValue]) => {
+                                            this.props.setGradientState({
+                                                gradientPiePalette: gradientValue,
+                                            });
+                                        }}
+                                        className={b('select')}
+                                        popupClassName={b('select-popup')}
+                                        options={options}
+                                        renderOption={(option) => {
+                                            return <SelectOptionWithIcon option={option} />;
+                                        }}
+                                        renderSelectedOption={(option) => {
+                                            return <SelectOptionWithIcon option={option} />;
+                                        }}
+                                    />
+                                </div>
+                                <GradientPalettePreview
+                                    className={b('preview')}
+                                    colors={pieColors}
+                                />
+                                <Button
+                                    className={b('reverse-button')}
+                                    view="flat"
+                                    size="l"
+                                    onClick={() => {
+                                        this.props.setGradientState({
+                                            gradientPieReversed: !gradientPieReversed,
+                                        });
+                                    }}
+                                >
+                                    <Icon data={ArrowRightArrowLeft} width={24} />
+                                </Button>
+                            </Flex>
+                            <div className={b('subsection-title')}>
+                                {i18n('wizard', 'label_color-settings')}
+                            </div>
+                            <FormRow className={b('row')} label={i18n('wizard', 'label_min')}>
+                                <GradientColorPicker
+                                    value={customPieMinColor}
+                                    colors={pieColors}
+                                    onChange={(value) => {
+                                        this.props.setGradientState({gradientPieMinColor: value});
+                                    }}
+                                    qa="choropleth-gradient-pie-min-color"
+                                />
+                            </FormRow>
+                            <FormRow className={b('row')} label={i18n('wizard', 'label_max')}>
+                                <GradientColorPicker
+                                    value={customPieMaxColor}
+                                    colors={pieColors}
+                                    onChange={(value) => {
+                                        this.props.setGradientState({gradientPieMaxColor: value});
+                                    }}
+                                    qa="choropleth-gradient-pie-max-color"
+                                />
+                            </FormRow>
+                        </div>
+                    </React.Fragment>
+                )}
                 {!isMeasureValue(item) && (
                     <FormRow
                         className={b('row')}

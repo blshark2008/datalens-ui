@@ -19,6 +19,7 @@ export enum WizardVisualizationId {
     GeopointWithCluster = 'geopoint-with-cluster',
     CombinedChart = 'combined-chart',
     Funnel = 'funnel',
+    Choropleth = 'choropleth',
 }
 
 export enum QlVisualizationId {
@@ -54,6 +55,7 @@ export const VISUALIZATIONS_WITH_LABELS = new Set<string>([
     WizardVisualizationId.Column100p,
     WizardVisualizationId.Bar,
     WizardVisualizationId.Bar100p,
+    WizardVisualizationId.Choropleth,
 ]);
 
 export const VISUALIZATIONS_WITH_LABELS_POSITION = new Set<string>([

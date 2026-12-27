@@ -29,6 +29,7 @@ import type {
     WidgetSizeType,
 } from '../../../../shared';
 import type {ChartsData} from '../modules/data-provider/charts';
+import type {ChoroplethPayload} from '../ChartKit/plugins/Choropleth/types';
 
 import type {CombinedError} from './common';
 import type {Control} from './control';
@@ -359,6 +360,11 @@ export type MarkupWidget = WidgetBaseWithData & {
     data: MarkupItem;
 };
 
+export interface ChoroplethWidget extends WidgetBaseWithData {
+    type: 'choropleth';
+    data: ChoroplethPayload;
+}
+
 export type Widget =
     | GraphWidget
     | GravityChartsWidget
@@ -372,6 +378,7 @@ export type Widget =
     | TextWidget
     | TimeseriesWidget
     | MarkupWidget
+    | ChoroplethWidget
     | AdvancedChartWidget;
 
 type ParamsChangedOnChange = {
