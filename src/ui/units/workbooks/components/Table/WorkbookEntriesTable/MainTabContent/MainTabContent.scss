@@ -32,18 +32,26 @@
 
     &__table-header-cell {
         padding: 0 10px;
-        box-sizing: content-box;
+        box-sizing: border-box;
+
+        &_title {
+            width: 40%;
+        }
 
         &_author {
-            width: 165px;
+            width: 10%;
         }
 
         &_date {
-            width: 150px;
+            width: 8%;
+        }
+
+        &_relations {
+            width: 11%;
         }
 
         &_controls {
-            width: 100px;
+            width: 9%;
         }
     }
 

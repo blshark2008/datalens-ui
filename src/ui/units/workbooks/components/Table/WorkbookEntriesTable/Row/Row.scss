@@ -24,7 +24,7 @@
     &__empty-cell {
         @include overflow-ellipsis();
         display: table-cell;
-        box-sizing: content-box;
+        box-sizing: border-box;
         overflow-wrap: break-word;
         text-align: left;
         vertical-align: middle;
@@ -36,22 +36,28 @@
         padding: 0 10px;
 
         &_title {
-            max-width: 401px;
+            width: 40%;
+            max-width: 40%;
         }
 
         &_author {
-            width: 165px;
-            max-width: 165px;
+            width: 10%;
+            max-width: 10%;
         }
 
         &_date {
-            width: 150px;
-            max-width: 150px;
+            width: 8%;
+            max-width: 8%;
+        }
+
+        &_relations {
+            width: 16.5%;
+            max-width: 16.5%;
         }
 
         &_controls {
-            width: 100px;
-            max-width: 100px;
+            width: 9%;
+            max-width: 9%;
         }
     }
 

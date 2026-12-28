@@ -3,8 +3,9 @@ import React from 'react';
 import block from 'bem-cn-lite';
 import {I18n} from 'i18n';
 import {useDispatch} from 'react-redux';
-import type {EntryScope} from 'shared';
+import {EntryScope} from 'shared';
 import {getUserId} from 'shared/modules/user';
+
 import {DIALOG_COPY_ENTRIES_TO_WORKBOOK} from 'ui/components/CopyEntriesToWorkbookDialog';
 import {DIALOG_SHARED_ENTRY_PERMISSIONS} from 'ui/components/DialogSharedEntryPermissions/DialogSharedEntryPermissions';
 import {DIALOG_SHARED_RELATED_ENTITIES} from 'ui/components/DialogSharedRelatedEntities/DialogSharedRelatedEntities';
@@ -22,13 +23,21 @@ import type {
 import {registry} from '../../../../../registry';
 import type {AppDispatch} from '../../../../../store';
 import {closeDialog, openDialog} from '../../../../../store/actions/dialog';
-import type {ChunkItem, WorkbookEntry, WorkbookSharedEntry} from '../../../types';
+import type {
+    ChunkItem,
+    WorkbookEntry,
+    WorkbookSharedEntry,
+    WorkbookUnionEntry,
+} from '../../../types';
 import {DIALOG_DELETE_ENTRY_IN_NEW_WORKBOOK} from '../../DeleteEntryDialog/DeleteEntryDialog';
 import {DIALOG_DUPLICATE_ENTRY_IN_WORKBOOK} from '../../DuplicateEntryDialog/DuplicateEntryDialog';
 import {DIALOG_RENAME_ENTRY_IN_NEW_WORKBOOK} from '../../RenameEntryDialog/RenameEntryDialog';
 
 import {ChunkGroup} from './ChunkGroup/ChunkGroup';
 import {defaultRowStyle} from './constants';
+import type {EntryRelationsMap, RelationsFilters} from './hooks/useEntryRelations';
+import {getEntryRelations, useEntryRelations} from './hooks/useEntryRelations';
+import {RELATIONS_COLUMN_TITLE_KEYS, getRelationsColumns} from './utils';
 
 import './WorkbookEntriesTable.scss';
 
@@ -56,6 +65,7 @@ type WorkbookEntriesTableProps = {
     mapLoaders?: Record<string, boolean>;
     chunks: ChunkItem<WorkbookEntry>[][];
     availableScopes?: EntryScope[];
+    relationsFilters?: RelationsFilters;
 };
 
 export const WorkbookEntriesTable = React.memo<WorkbookEntriesTableProps>(
@@ -71,6 +81,7 @@ export const WorkbookEntriesTable = React.memo<WorkbookEntriesTableProps>(
         mapLoaders,
         chunks,
         availableScopes,
+        relationsFilters,
         sharedChunks,
         loadMoreSharedEntries,
         retryLoadSharedEntries,
@@ -81,6 +92,76 @@ export const WorkbookEntriesTable = React.memo<WorkbookEntriesTableProps>(
     }) => {
         const dispatch: AppDispatch = useDispatch();
         const entryDialoguesRef = React.useRef<EntryDialogues>(null);
+
+        const relationEntryIds = React.useMemo(
+            () =>
+                entries
+                    .filter(
+                        (entry) =>
+                            entry.scope === EntryScope.Dataset ||
+                            entry.scope === EntryScope.Widget ||
+                            entry.scope === EntryScope.Dash,
+                    )
+                    .map((entry) => entry.entryId),
+            [entries],
+        );
+
+        const relations: EntryRelationsMap = useEntryRelations(relationEntryIds);
+        const relationsColumns = getRelationsColumns(scope);
+
+        const dashboardQuery = (relationsFilters?.dashboardName ?? '').trim().toLowerCase();
+        const datasetQuery = (relationsFilters?.datasetName ?? '').trim().toLowerCase();
+        const hasRelationsFilter = Boolean(dashboardQuery || datasetQuery);
+
+        const matchesRelationsFilter = React.useCallback(
+            (entry: WorkbookUnionEntry): boolean => {
+                if (!dashboardQuery && !datasetQuery) {
+                    return true;
+                }
+
+                const rel = getEntryRelations(relations, entry.entryId);
+                const isDataset = entry.scope === EntryScope.Dataset;
+                const isWidget = entry.scope === EntryScope.Widget;
+
+                if (dashboardQuery) {
+                    const matched =
+                        isWidget &&
+                        rel.dashboards.some((dashboard) =>
+                            dashboard.title.toLowerCase().includes(dashboardQuery),
+                        );
+                    if (!matched) {
+                        return false;
+                    }
+                }
+
+                if (datasetQuery) {
+                    const matched =
+                        (isDataset && entry.name.toLowerCase().includes(datasetQuery)) ||
+                        (isWidget &&
+                            rel.datasets.some((dataset) =>
+                                dataset.title.toLowerCase().includes(datasetQuery),
+                            ));
+                    if (!matched) {
+                        return false;
+                    }
+                }
+
+                return true;
+            },
+            [relations, dashboardQuery, datasetQuery],
+        );
+
+        const visibleChunks = React.useMemo(() => {
+            if (!hasRelationsFilter) {
+                return chunks;
+            }
+
+            return chunks.map((chunk) =>
+                chunk.filter((chunkItem) =>
+                    chunkItem.type === 'entry' ? matchesRelationsFilter(chunkItem.item) : true,
+                ),
+            );
+        }, [chunks, hasRelationsFilter, matchesRelationsFilter]);
 
         React.useEffect(() => {
             const resolveUsersByIds = getResolveUsersByIdsAction();
@@ -254,30 +335,44 @@ export const WorkbookEntriesTable = React.memo<WorkbookEntriesTableProps>(
                     <div className={b('table')}>
                         {!DL.IS_MOBILE && (
                             <div className={b('header')} style={defaultRowStyle}>
-                                <div className={b('header-cell')}>{i18n('label_title')}</div>
+                                <div className={b('header-cell', {title: true})}>
+                                    {i18n('label_title')}
+                                </div>
                                 <div className={b('header-cell', {author: true})}>
                                     {i18n('label_author')}
                                 </div>
                                 <div className={b('header-cell', {date: true})}>
                                     {i18n('label_last-modified')}
                                 </div>
+                                {relationsColumns.map((column) => (
+                                    <div
+                                        key={column}
+                                        className={b('header-cell', {relations: true})}
+                                    >
+                                        {i18n(RELATIONS_COLUMN_TITLE_KEYS[column])}
+                                    </div>
+                                ))}
                                 <div className={b('header-cell', {controls: true})} />
                             </div>
                         )}
                         {scope &&
-                            chunks.map((chunk) => (
-                                <ChunkGroup
-                                    key={chunk[0].key}
-                                    workbook={workbook}
-                                    chunk={chunk}
-                                    onRenameEntry={onRenameEntry}
-                                    onDeleteEntry={onDeleteEntry}
-                                    onDuplicateEntry={onDuplicateEntry}
-                                    onCopyEntry={onCopyEntry}
-                                    onShowRelatedClick={onShowRelated}
-                                    onCopyId={onCopyId}
-                                />
-                            ))}
+                            visibleChunks
+                                .filter((chunk) => chunk.length > 0)
+                                .map((chunk) => (
+                                    <ChunkGroup
+                                        key={chunk[0].key}
+                                        workbook={workbook}
+                                        chunk={chunk}
+                                        relations={relations}
+                                        relationsColumns={relationsColumns}
+                                        onRenameEntry={onRenameEntry}
+                                        onDeleteEntry={onDeleteEntry}
+                                        onDuplicateEntry={onDuplicateEntry}
+                                        onCopyEntry={onCopyEntry}
+                                        onShowRelatedClick={onShowRelated}
+                                        onCopyId={onCopyId}
+                                    />
+                                ))}
                     </div>
                 </div>
                 {scope && (
@@ -301,7 +396,8 @@ export const WorkbookEntriesTable = React.memo<WorkbookEntriesTableProps>(
                     mapTokens={mapTokens}
                     mapErrors={mapErrors}
                     mapLoaders={mapLoaders}
-                    chunks={chunks}
+                    chunks={visibleChunks}
+                    relations={relations}
                     sharedChunks={sharedChunks}
                     sharedToken={sharedToken}
                     sharedError={sharedError}

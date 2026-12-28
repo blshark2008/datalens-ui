@@ -6,6 +6,7 @@ import block from 'bem-cn-lite';
 import {SmartLoader} from 'components/SmartLoader/SmartLoader';
 import {I18n} from 'i18n';
 import {useDispatch} from 'react-redux';
+
 import {DL} from 'ui/constants/common';
 import type {CreateEntryActionType} from 'ui/units/workbooks/constants';
 import {setCreateWorkbookEntryType} from 'ui/units/workbooks/store/actions';
@@ -40,6 +41,7 @@ type MainTabContentProps<T extends WorkbookUnionEntry> = WorkbookEntriesTablePro
 const MainTabContent = <T extends WorkbookEntry>({
     workbook,
     chunk,
+    relations,
     onRenameEntry,
     onDeleteEntry,
     onDuplicateEntry,
@@ -80,6 +82,7 @@ const MainTabContent = <T extends WorkbookEntry>({
                     key={chunk[0].key}
                     workbook={workbook}
                     chunk={chunk}
+                    relations={relations}
                     onRenameEntry={onRenameEntry}
                     onDeleteEntry={onDeleteEntry}
                     onDuplicateEntry={onDuplicateEntry}
@@ -175,6 +178,13 @@ const MainTabContent = <T extends WorkbookEntry>({
                     <div className={b('table-header-cell', {title: true})} />
                     {!DL.IS_MOBILE && <div className={b('table-header-cell', {author: true})} />}
                     <div className={b('table-header-cell', {date: true})} />
+                    {!DL.IS_MOBILE && (
+                        <React.Fragment>
+                            <div className={b('table-header-cell', {relations: true})} />
+                            <div className={b('table-header-cell', {relations: true})} />
+                            <div className={b('table-header-cell', {relations: true})} />
+                        </React.Fragment>
+                    )}
                     {!DL.IS_MOBILE && <div className={b('table-header-cell', {controls: true})} />}
                 </div>
                 {!isLoading && getContentTab()}

@@ -9,6 +9,7 @@ import {Link} from 'react-router-dom';
 import {DEFAULT_DATE_FORMAT} from 'shared';
 import {WorkbookPageQa} from 'shared/constants/qa/workbooks';
 import type {WorkbookWithPermissions} from 'shared/schema/us/types/workbooks';
+
 import {DL} from 'ui/constants/common';
 import {registry} from 'ui/registry/index';
 import type {AppDispatch} from 'ui/store';
@@ -18,7 +19,14 @@ import {getIsRestrictedSharedEntry} from 'ui/utils';
 
 import {EntryActions} from '../../../EntryActions/EntryActions';
 import {defaultRowStyle, mobileRowStyle} from '../constants';
-import {getIsCanShowContextMenu, getIsCanUpdateSharedEntryBindings} from '../utils';
+import type {EntryRelationsMap} from '../hooks/useEntryRelations';
+import {formatRelationTitles, getEntryRelations} from '../hooks/useEntryRelations';
+import {
+    DEFAULT_RELATIONS_COLUMNS,
+    type RelationsColumn,
+    getIsCanShowContextMenu,
+    getIsCanUpdateSharedEntryBindings,
+} from '../utils';
 
 import './Row.scss';
 
@@ -27,6 +35,8 @@ const i18n = I18n.keyset('new-workbooks');
 type RowProps<T extends WorkbookUnionEntry> = {
     item: T;
     workbook: WorkbookWithPermissions;
+    relations?: EntryRelationsMap;
+    relationsColumns?: RelationsColumn[];
     isOpen?: boolean;
     onRenameEntry?: (data: T) => void;
     onDeleteEntry?: (data: T) => void;
@@ -42,11 +52,23 @@ const onClickStopPropogation: React.MouseEventHandler = (e) => {
     e.preventDefault();
 };
 
+const getRelationsTexts = (item: WorkbookUnionEntry, relations?: EntryRelationsMap) => {
+    const rel = getEntryRelations(relations ?? {}, item.entryId);
+
+    return {
+        charts: formatRelationTitles(rel.charts),
+        dashboards: formatRelationTitles(rel.dashboards),
+        datasets: formatRelationTitles(rel.datasets),
+    };
+};
+
 const b = block('dl-content-row');
 
 const Row = <T extends WorkbookUnionEntry>({
     item,
     workbook,
+    relations,
+    relationsColumns = DEFAULT_RELATIONS_COLUMNS,
     onRenameEntry,
     onDeleteEntry,
     onDuplicateEntry,
@@ -62,6 +84,8 @@ const Row = <T extends WorkbookUnionEntry>({
     const isSharedEntry = Boolean(item.collectionId);
     const isRestricted = getIsRestrictedSharedEntry(item);
     const isCanUpdateSharedEntryBindings = getIsCanUpdateSharedEntryBindings(item);
+
+    const relationsTexts = getRelationsTexts(item, relations);
     const url = getWorkbookEntryUrl({workbookEntry: item, workbook, isSharedEntry});
     const updatedAt = isRestricted ? null : dateTime({input: item.updatedAt});
 
@@ -147,6 +171,16 @@ const Row = <T extends WorkbookUnionEntry>({
             </div>
             <div className={b('content-cell', {date: true})}>{updatedAt?.fromNow()}</div>
 
+            {relationsColumns.map((column) => (
+                <div
+                    key={column}
+                    className={b('content-cell', {relations: true})}
+                    title={relationsTexts[column]}
+                >
+                    {relationsTexts[column]}
+                </div>
+            ))}
+
             <div className={b('content-cell', {controls: true})} onClick={onClickStopPropogation}>
                 <div className={b('control-col')}>
                     {!isRestricted && (
@@ -185,7 +219,13 @@ const Row = <T extends WorkbookUnionEntry>({
     );
 };
 
-const EmptyRow = ({label}: {label?: React.ReactNode}) => {
+const EmptyRow = ({
+    label,
+    relationsColumns = DEFAULT_RELATIONS_COLUMNS,
+}: {
+    label?: React.ReactNode;
+    relationsColumns?: RelationsColumn[];
+}) => {
     return (
         <div className={b('empty-row')} style={defaultRowStyle}>
             <div className={b('empty-cell')}>{label || i18n('label_no-data')}</div>
@@ -193,6 +233,8 @@ const EmptyRow = ({label}: {label?: React.ReactNode}) => {
             <div className={b('empty-cell')} />
             <div className={b('empty-cell')} />
             <div className={b('empty-cell')} />
+            {!DL.IS_MOBILE &&
+                relationsColumns.map((column) => <div key={column} className={b('empty-cell')} />)}
         </div>
     );
 };

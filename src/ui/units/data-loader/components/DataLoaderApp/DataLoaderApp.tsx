@@ -18,6 +18,16 @@ const FILE_TYPES: Record<string, {label: string; comment: string; sheetname: str
         comment: "\u041e\u0441\u043d\u043e\u0432\u043d\u043e\u0439 \u043e\u0442\u0447\u0435\u0442. \u0420\u0435\u0435\u0441\u0442\u0440 \u0441\u043b\u0443\u0447\u0430\u0435\u0432",
         sheetname: "Данные",
     },
+    anketa_ambulatory: {
+        label: "Анкета амбулаторного пациента",
+        comment: "Загрузка CSV-анкеты амбулаторного пациента. Таблица anketa_ambulatory создаётся автоматически, повторные записи не добавляются.",
+        sheetname: "",
+    },
+    anketa_stationary: {
+        label: "Анкета стационарного пациента",
+        comment: "Загрузка CSV-анкеты стационарного пациента. Таблица anketa_stationary создаётся автоматически, повторные записи не добавляются.",
+        sheetname: "",
+    },
 };
 
 const FILE_TYPE_OPTIONS = Object.entries(FILE_TYPES).map(([key, v]) => ({

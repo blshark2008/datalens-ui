@@ -717,6 +717,208 @@ function getDataLensRoutes({
             disableCsrf: true,
         },
 
+        // === Entry relations API ===
+        // Возвращает связи объектов для страниц коллекций/воркбуков:
+        //  - для датасетов: чарты, которые их используют, и дашборды, которые используют эти чарты;
+        //  - для чартов (widget): дашборды, которые их используют, и используемые датасеты;
+        //  - для дашбордов: датасеты, которые используют их чарты.
+        getEntryRelations: {
+            handler: async (req: Request, res: Response) => {
+                try {
+                    const raw = (req.query.entryIds as string) || '';
+                    const requestedIds = raw
+                        .split(',')
+                        .map((id) => id.trim())
+                        .filter(Boolean);
+
+                    if (requestedIds.length === 0) {
+                        return res.json({relations: {}});
+                    }
+
+                    // Фронтенд присылает закодированные id (encode_id), а таблица links
+                    // хранит сырые bigint entry_id. Резолвим закодированные id в сырые.
+                    const rawToSentId = new Map<string, string>();
+                    const encodedIds: string[] = [];
+
+                    requestedIds.forEach((id) => {
+                        if (/^\d+$/.test(id)) {
+                            rawToSentId.set(id, id);
+                        } else {
+                            encodedIds.push(id);
+                        }
+                    });
+
+                    if (encodedIds.length > 0) {
+                        const resolved = await usPool.query(
+                            `SELECT entry_id::text AS raw_id,
+                                    encode_id(entry_id::bigint) AS encoded_id
+                             FROM entries
+                             WHERE encode_id(entry_id::bigint) = ANY($1::text[])`,
+                            [encodedIds],
+                        );
+                        resolved.rows.forEach((row: any) => {
+                            rawToSentId.set(row.raw_id, row.encoded_id);
+                        });
+                    }
+
+                    const entryIds = Array.from(rawToSentId.keys());
+
+                    if (entryIds.length === 0) {
+                        return res.json({relations: {}});
+                    }
+
+                    const [
+                        chartsResult,
+                        dashboardsResult,
+                        datasetsResult,
+                        datasetDashboardsResult,
+                        dashboardDatasetsResult,
+                    ] = await Promise.all([
+                        // Датасет -> чарты, которые его используют
+                        usPool.query(
+                            `SELECT l.to_id::text AS target_id,
+                                    e.entry_id::text AS related_id,
+                                    e.name AS related_name
+                             FROM links l
+                             JOIN entries e ON e.entry_id = l.from_id AND e.is_deleted = false
+                             WHERE l.to_id = ANY($1::bigint[])
+                               AND l.name = 'dataset'
+                               AND e.scope = 'widget'`,
+                            [entryIds],
+                        ),
+                        // Чарт -> дашборды, которые его используют
+                        usPool.query(
+                            `SELECT l.to_id::text AS target_id,
+                                    e.entry_id::text AS related_id,
+                                    e.name AS related_name
+                             FROM links l
+                             JOIN entries e ON e.entry_id = l.from_id AND e.is_deleted = false
+                             WHERE l.to_id = ANY($1::bigint[])
+                               AND e.scope = 'dash'`,
+                            [entryIds],
+                        ),
+                        // Чарт -> датасеты, которые он использует
+                        usPool.query(
+                            `SELECT l.from_id::text AS target_id,
+                                    e.entry_id::text AS related_id,
+                                    e.name AS related_name
+                             FROM links l
+                             JOIN entries e ON e.entry_id = l.to_id AND e.is_deleted = false
+                             WHERE l.from_id = ANY($1::bigint[])
+                               AND e.scope = 'dataset'`,
+                            [entryIds],
+                        ),
+                        // Датасет -> дашборды, которые используют его чарты
+                        usPool.query(
+                            `SELECT DISTINCT l1.to_id::text AS target_id,
+                                    dash.entry_id::text AS related_id,
+                                    dash.name AS related_name
+                             FROM links l1
+                             JOIN entries chart ON chart.entry_id = l1.from_id
+                                AND chart.is_deleted = false
+                                AND chart.scope = 'widget'
+                             JOIN links l2 ON l2.to_id = chart.entry_id
+                             JOIN entries dash ON dash.entry_id = l2.from_id
+                                AND dash.is_deleted = false
+                                AND dash.scope = 'dash'
+                             WHERE l1.to_id = ANY($1::bigint[])
+                               AND l1.name = 'dataset'`,
+                            [entryIds],
+                        ),
+                        // Дашборд -> датасеты, которые используют его чарты
+                        usPool.query(
+                            `SELECT DISTINCT l1.from_id::text AS target_id,
+                                    ds.entry_id::text AS related_id,
+                                    ds.name AS related_name
+                             FROM links l1
+                             JOIN entries chart ON chart.entry_id = l1.to_id
+                                AND chart.is_deleted = false
+                                AND chart.scope = 'widget'
+                             JOIN links l2 ON l2.from_id = chart.entry_id
+                                AND l2.name = 'dataset'
+                             JOIN entries ds ON ds.entry_id = l2.to_id
+                                AND ds.is_deleted = false
+                                AND ds.scope = 'dataset'
+                             WHERE l1.from_id = ANY($1::bigint[])`,
+                            [entryIds],
+                        ),
+                    ]);
+
+                    const relations: Record<
+                        string,
+                        {
+                            charts: {entryId: string; title: string}[];
+                            dashboards: {entryId: string; title: string}[];
+                            datasets: {entryId: string; title: string}[];
+                        }
+                    > = {};
+
+                    const ensure = (rawTargetId: string) => {
+                        const sentId = rawToSentId.get(rawTargetId);
+                        if (!sentId) {
+                            return null;
+                        }
+                        if (!relations[sentId]) {
+                            relations[sentId] = {charts: [], dashboards: [], datasets: []};
+                        }
+                        return relations[sentId];
+                    };
+
+                    const pushRelated = (
+                        list: {entryId: string; title: string}[],
+                        relatedId: string,
+                        relatedName: string,
+                    ) => {
+                        if (!list.some((item) => item.entryId === relatedId)) {
+                            list.push({entryId: relatedId, title: relatedName});
+                        }
+                    };
+
+                    chartsResult.rows.forEach((row: any) => {
+                        const rel = ensure(row.target_id);
+                        if (rel) {
+                            pushRelated(rel.charts, row.related_id, row.related_name);
+                        }
+                    });
+                    dashboardsResult.rows.forEach((row: any) => {
+                        const rel = ensure(row.target_id);
+                        if (rel) {
+                            pushRelated(rel.dashboards, row.related_id, row.related_name);
+                        }
+                    });
+                    datasetsResult.rows.forEach((row: any) => {
+                        const rel = ensure(row.target_id);
+                        if (rel) {
+                            pushRelated(rel.datasets, row.related_id, row.related_name);
+                        }
+                    });
+                    datasetDashboardsResult.rows.forEach((row: any) => {
+                        const rel = ensure(row.target_id);
+                        if (rel) {
+                            pushRelated(rel.dashboards, row.related_id, row.related_name);
+                        }
+                    });
+                    dashboardDatasetsResult.rows.forEach((row: any) => {
+                        const rel = ensure(row.target_id);
+                        if (rel) {
+                            pushRelated(rel.datasets, row.related_id, row.related_name);
+                        }
+                    });
+
+                    return res.json({relations});
+                } catch (error) {
+                    console.error('[EntryRelations] Error:', error);
+                    return res.status(500).json({
+                        message: error instanceof Error ? error.message : 'Internal error',
+                    });
+                }
+            },
+            ...server,
+            route: 'GET /api/internal/v1/entry-relations',
+            authPolicy: AuthPolicy.disabled,
+            disableCsrf: true,
+        },
+
         // === End Dashboard Permissions API ===
 		
 		

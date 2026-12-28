@@ -9,6 +9,7 @@ import {WorkbookPageQa} from 'shared/constants/qa/workbooks';
 import type {OrderDirection, OrderWorkbookEntriesField} from 'shared/schema/us/types/sort';
 
 import type {WorkbookEntriesFilters} from '../../types';
+import type {RelationsFilters} from '../Table/WorkbookEntriesTable/hooks/useEntryRelations';
 
 import './WorkbookFilters.scss';
 
@@ -41,10 +42,18 @@ const SORT_TYPE_VALUES: OrderByOptions<SortType, OrderWorkbookEntriesField, Orde
 type Props = {
     filters: WorkbookEntriesFilters;
     onChange: (value: WorkbookEntriesFilters) => void;
+    relationsFilters?: RelationsFilters;
+    onRelationsFiltersChange?: (value: RelationsFilters) => void;
     className?: string;
 };
 
-export const WorkbookFilters = ({className, filters, onChange}: Props) => {
+export const WorkbookFilters = ({
+    className,
+    filters,
+    onChange,
+    relationsFilters,
+    onRelationsFiltersChange,
+}: Props) => {
     const {filterString, orderField, orderDirection} = filters;
 
     const handleChangeFilters = React.useCallback(
@@ -78,6 +87,24 @@ export const WorkbookFilters = ({className, filters, onChange}: Props) => {
         };
     }, [orderField, orderDirection]);
 
+    const handleChangeDashboardName = React.useCallback(
+        (value: string) =>
+            onRelationsFiltersChange?.({
+                dashboardName: value,
+                datasetName: relationsFilters?.datasetName ?? '',
+            }),
+        [onRelationsFiltersChange, relationsFilters?.datasetName],
+    );
+
+    const handleChangeDatasetName = React.useCallback(
+        (value: string) =>
+            onRelationsFiltersChange?.({
+                dashboardName: relationsFilters?.dashboardName ?? '',
+                datasetName: value,
+            }),
+        [onRelationsFiltersChange, relationsFilters?.dashboardName],
+    );
+
     return (
         <div className={b(null, className)}>
             <div className={b('controls')} data-qa={WorkbookPageQa.Filters}>
@@ -89,6 +116,27 @@ export const WorkbookFilters = ({className, filters, onChange}: Props) => {
                     placeholder={i18n('label_filter-string-placeholder')}
                     hasClear={true}
                 />
+
+                {onRelationsFiltersChange && (
+                    <React.Fragment>
+                        <DebouncedInput
+                            className={b('filter-string')}
+                            value={relationsFilters?.dashboardName ?? ''}
+                            size="l"
+                            onUpdate={handleChangeDashboardName}
+                            placeholder={i18n('switch_filter-by-scope-dash')}
+                            hasClear={true}
+                        />
+                        <DebouncedInput
+                            className={b('filter-string')}
+                            value={relationsFilters?.datasetName ?? ''}
+                            size="l"
+                            onUpdate={handleChangeDatasetName}
+                            placeholder={i18n('switch_filter-by-scope-dataset')}
+                            hasClear={true}
+                        />
+                    </React.Fragment>
+                )}
 
                 <OrderBySelect
                     className={b('sort')}

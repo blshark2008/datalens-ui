@@ -2,17 +2,19 @@ import React from 'react';
 
 import block from 'bem-cn-lite';
 import {useInView} from 'react-intersection-observer';
+
 import type {ChunkItem, WorkbookUnionEntry} from 'ui/units/workbooks/types';
 
 import {EmptyRow, Row} from '../Row/Row';
 import {ROW_HEIGHT, options} from '../constants';
 import type {WorkbookEntriesTableProps} from '../types';
-import {getChunkScopeQa} from '../utils';
+import {type RelationsColumn, getChunkScopeQa} from '../utils';
 
 import './ChunkGroup.scss';
 
 interface ChunkGroupProps<T extends WorkbookUnionEntry> extends WorkbookEntriesTableProps<T> {
     chunk: ChunkItem<T>[];
+    relationsColumns?: RelationsColumn[];
 }
 
 const b = block('dl-workbook-entries-chunk-group');
@@ -20,6 +22,8 @@ const b = block('dl-workbook-entries-chunk-group');
 export function ChunkGroup<T extends WorkbookUnionEntry>({
     chunk,
     workbook,
+    relations,
+    relationsColumns,
     onRenameEntry,
     onDeleteEntry,
     onDuplicateEntry,
@@ -43,6 +47,8 @@ export function ChunkGroup<T extends WorkbookUnionEntry>({
                             key={chunkItem.key}
                             workbook={workbook}
                             item={chunkItem.item}
+                            relations={relations}
+                            relationsColumns={relationsColumns}
                             onRenameEntry={onRenameEntry}
                             onDeleteEntry={onDeleteEntry}
                             onDuplicateEntry={onDuplicateEntry}
@@ -53,7 +59,7 @@ export function ChunkGroup<T extends WorkbookUnionEntry>({
                         />
                     );
                 case 'empty':
-                    return <EmptyRow key={chunkItem.key} />;
+                    return <EmptyRow key={chunkItem.key} relationsColumns={relationsColumns} />;
                 default:
                     return null;
             }

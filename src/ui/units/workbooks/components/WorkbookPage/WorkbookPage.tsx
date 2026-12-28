@@ -9,6 +9,7 @@ import {useDispatch, useSelector} from 'react-redux';
 import {Redirect, useLocation, useParams} from 'react-router-dom';
 import {Feature, WorkbookPageQa} from 'shared';
 import {WORKBOOK_STATUS} from 'shared/constants/workbooks';
+
 import {DL} from 'ui/constants/common';
 import type {AppDispatch} from 'ui/store';
 import {COLLECTIONS_PATH} from 'ui/units/collections-navigation/constants';
@@ -26,6 +27,8 @@ import {
     selectWorkbookFilters,
 } from '../../store/selectors';
 import {CreateEntryDialog} from '../CreateEntryDialog/CreateEntryDialog';
+import type {RelationsFilters} from '../Table/WorkbookEntriesTable/hooks/useEntryRelations';
+import {DEFAULT_RELATIONS_FILTERS} from '../Table/WorkbookEntriesTable/hooks/useEntryRelations';
 import {WorkbookFilters} from '../WorkbookFilters/WorkbookFilters';
 import {WorkbookMainTabContent} from '../WorkbookMainTabContent/WorkbookMainTabContent';
 import {WorkbookTabContent} from '../WorkbookTabContent/WorkbookTabContent';
@@ -71,6 +74,9 @@ export const WorkbookPage = () => {
     }, [availableItems, search]);
 
     const filters = useSelector(selectWorkbookFilters);
+
+    const [relationsFilters, setRelationsFilters] =
+        React.useState<RelationsFilters>(DEFAULT_RELATIONS_FILTERS);
 
     const showContentLoader = !workbook || workbook.workbookId !== workbookId;
 
@@ -160,7 +166,12 @@ export const WorkbookPage = () => {
                     <div className={b('container')}>
                         <div className={b('controls')}>
                             {!DL.IS_MOBILE && (
-                                <WorkbookFilters filters={filters} onChange={handleChangeFilters} />
+                                <WorkbookFilters
+                                    filters={filters}
+                                    onChange={handleChangeFilters}
+                                    relationsFilters={relationsFilters}
+                                    onRelationsFiltersChange={setRelationsFilters}
+                                />
                             )}
                             {workbook && <WorkbookTabs workbook={workbook} />}
                             {showImportAlert && (
@@ -178,11 +189,13 @@ export const WorkbookPage = () => {
                                 <WorkbookMainTabContent
                                     workbook={workbook}
                                     filters={filters}
+                                    relationsFilters={relationsFilters}
                                     workbookId={workbookId}
                                 />
                             ) : (
                                 <WorkbookTabContent
                                     filters={filters}
+                                    relationsFilters={relationsFilters}
                                     scope={scope}
                                     workbookId={workbookId}
                                     workbook={workbook}

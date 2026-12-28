@@ -3,6 +3,7 @@ import React from 'react';
 import block from 'bem-cn-lite';
 import {I18n} from 'i18n';
 import {EntryScope} from 'shared';
+
 import {PlaceholderIllustration} from 'ui/components/PlaceholderIllustration/PlaceholderIllustration';
 import {DL} from 'ui/constants/common';
 import {CreateEntryActionType} from 'ui/units/workbooks/constants';
@@ -12,6 +13,7 @@ import type {ChunkItem, WorkbookEntry, WorkbookSharedEntry} from '../../../types
 import {CreateEntry} from '../../CreateEntry/CreateEntry';
 
 import {MainTabContent} from './MainTabContent/MainTabContent';
+import type {EntryRelationsMap} from './hooks/useEntryRelations';
 
 import './WorkbookEntriesTable.scss';
 
@@ -33,6 +35,7 @@ export type WorkbookEntriesTableTabsProps = {
     mapLoaders?: Record<string, boolean>;
     sharedLoader?: boolean;
     chunks?: ChunkItem<WorkbookEntry>[][];
+    relations?: EntryRelationsMap;
     sharedChunks?: ChunkItem<WorkbookSharedEntry>[][];
     availableScopes?: EntryScope[];
     onRenameEntry?: (data: WorkbookEntry) => void;
@@ -54,6 +57,7 @@ export const WorkbookEntriesTableTabs = ({
     mapErrors,
     mapLoaders,
     chunks,
+    relations,
     onRenameEntry,
     onDeleteEntry,
     onDuplicateEntry,
@@ -94,6 +98,7 @@ export const WorkbookEntriesTableTabs = ({
                 isErrorMessage={mapErrors?.[EntryScope.Dash]}
                 isLoading={mapLoaders?.[EntryScope.Dash]}
                 workbook={workbook}
+                relations={relations}
                 onRenameEntry={onRenameEntry}
                 onDeleteEntry={onDeleteEntry}
                 onDuplicateEntry={onDuplicateEntry}
@@ -113,6 +118,7 @@ export const WorkbookEntriesTableTabs = ({
                 isErrorMessage={mapErrors?.[EntryScope.Widget]}
                 isLoading={mapLoaders?.[EntryScope.Widget]}
                 workbook={workbook}
+                relations={relations}
                 onRenameEntry={onRenameEntry}
                 onDeleteEntry={onDeleteEntry}
                 onDuplicateEntry={onDuplicateEntry}
@@ -136,6 +142,7 @@ export const WorkbookEntriesTableTabs = ({
                     isErrorMessage={mapErrors?.[EntryScope.Dataset]}
                     isLoading={mapLoaders?.[EntryScope.Dataset]}
                     workbook={workbook}
+                    relations={relations}
                     onRenameEntry={onRenameEntry}
                     onDeleteEntry={onDeleteEntry}
                     onDuplicateEntry={onDuplicateEntry}
@@ -158,6 +165,7 @@ export const WorkbookEntriesTableTabs = ({
                     isErrorMessage={mapErrors?.[EntryScope.Connection]}
                     isLoading={mapLoaders?.[EntryScope.Connection]}
                     workbook={workbook}
+                    relations={relations}
                     onRenameEntry={onRenameEntry}
                     onDeleteEntry={onDeleteEntry}
                     onDuplicateEntry={onDuplicateEntry}

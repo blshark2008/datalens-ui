@@ -22,7 +22,7 @@
 
     &__header-cell {
         display: table-cell;
-        box-sizing: content-box;
+        box-sizing: border-box;
         overflow: hidden;
         overflow-wrap: break-word;
         text-align: left;
@@ -32,16 +32,24 @@
         padding: 0 10px;
         border-bottom: 1px solid var(--g-color-line-generic);
 
+        &_title {
+            width: 40%;
+        }
+
         &_author {
-            width: 165px;
+            width: 10%;
         }
 
         &_date {
-            width: 150px;
+            width: 8%;
+        }
+
+        &_relations {
+            width: 16.5%;
         }
 
         &_controls {
-            width: 100px;
+            width: 9%;
         }
     }
 
