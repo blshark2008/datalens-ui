@@ -3,6 +3,8 @@ import React from 'react';
 import {Breadcrumbs} from '@gravity-ui/uikit';
 import block from 'bem-cn-lite';
 import {useHistory, useLocation} from 'react-router-dom';
+
+import {DL} from 'ui/constants';
 import type {
     BreadcrumbsItem,
     EntryBreadcrumbsProps,
@@ -19,6 +21,7 @@ export const EntryBreadcrumbs = (props: EntryBreadcrumbsProps) => {
 
     const history = useHistory();
     const location = useLocation();
+    const canNavigate = DL.IS_NATIVE_AUTH_ADMIN;
 
     let breadcrumbsItems: BreadcrumbsItem[] = [];
 
@@ -47,6 +50,10 @@ export const EntryBreadcrumbs = (props: EntryBreadcrumbsProps) => {
                     <Breadcrumbs.Item
                         key={index}
                         onClick={(event) => {
+                            if (!canNavigate) {
+                                return;
+                            }
+
                             if (!event.metaKey && item.action) {
                                 event.preventDefault();
 
@@ -54,7 +61,8 @@ export const EntryBreadcrumbs = (props: EntryBreadcrumbsProps) => {
                             }
                         }}
                         className={b('item', {link: Boolean(item.path)})}
-                        href={item.path}
+                        disabled={!canNavigate}
+                        href={canNavigate ? item.path : undefined}
                     >
                         {content}
                     </Breadcrumbs.Item>

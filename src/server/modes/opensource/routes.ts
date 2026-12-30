@@ -204,6 +204,83 @@ function ensureAppSettingsTable(): Promise<void> {
     return appSettingsTableReady;
 }
 
+// Таблица настроек AD/LDAPS создаётся миграцией сервиса datalens-auth. Здесь она
+// дополнительно создаётся «на всякий случай», чтобы админ мог сохранить настройки
+// даже если миграция ещё не применилась (структура идентична миграции).
+let adSettingsTableReady: Promise<void> | null = null;
+
+function ensureAdSettingsTable(): Promise<void> {
+    if (!adSettingsTableReady) {
+        adSettingsTableReady = authPool
+            .query(`
+                CREATE TABLE IF NOT EXISTS auth_ad_settings (
+                    id SMALLINT NOT NULL PRIMARY KEY DEFAULT 1,
+                    enabled BOOLEAN NOT NULL DEFAULT FALSE,
+                    url TEXT,
+                    bind_dn TEXT,
+                    bind_password TEXT,
+                    search_base TEXT,
+                    search_filter TEXT,
+                    search_attributes TEXT,
+                    tls_enabled BOOLEAN NOT NULL DEFAULT FALSE,
+                    ca_cert TEXT,
+                    login_attribute TEXT,
+                    email_attribute TEXT,
+                    first_name_attribute TEXT,
+                    last_name_attribute TEXT,
+                    id_attribute TEXT,
+                    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+                    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+                )
+            `)
+            .then(() => undefined)
+            .catch((error) => {
+                adSettingsTableReady = null;
+                throw error;
+            });
+    }
+    return adSettingsTableReady;
+}
+
+type AdConfigBody = {
+    enabled?: boolean;
+    url?: string;
+    bindDn?: string;
+    bindPassword?: string;
+    searchBase?: string;
+    searchFilter?: string;
+    searchAttributes?: string;
+    tlsEnabled?: boolean;
+    caCert?: string;
+    loginAttribute?: string;
+    emailAttribute?: string;
+    firstNameAttribute?: string;
+    lastNameAttribute?: string;
+    idAttribute?: string;
+};
+
+function mapAdSettingsRow(row: unknown) {
+    const r = (row || {}) as Record<string, any>;
+
+    return {
+        enabled: Boolean(r.enabled),
+        url: r.url || '',
+        bindDn: r.bind_dn || '',
+        // Пароль сервисной учётной записи не возвращаем; сообщаем лишь, задан ли он.
+        bindPasswordSet: Boolean(r.bind_password),
+        searchBase: r.search_base || '',
+        searchFilter: r.search_filter || '',
+        searchAttributes: r.search_attributes || '',
+        tlsEnabled: Boolean(r.tls_enabled),
+        caCert: r.ca_cert || '',
+        loginAttribute: r.login_attribute || '',
+        emailAttribute: r.email_attribute || '',
+        firstNameAttribute: r.first_name_attribute || '',
+        lastNameAttribute: r.last_name_attribute || '',
+        idAttribute: r.id_attribute || '',
+    };
+}
+
 
 
 export function getRoutes({
@@ -470,6 +547,139 @@ function getDataLensRoutes({
             },
             ...server,
             route: 'POST /api/v1/app-settings/help-config',
+            authPolicy: AuthPolicy.disabled,
+            disableCsrf: true,
+        },
+
+        // === App settings: авторизация через AD/LDAPS (хранится в auth-БД) ===
+        // Данные читает сервис datalens-auth во время входа, поэтому включение/
+        // выключение AD-авторизации применяется без перезапуска сервисов.
+        getAdConfig: {
+            handler: async (_req: Request, res: Response) => {
+                try {
+                    await ensureAdSettingsTable();
+                    const result = await authPool.query(
+                        'SELECT * FROM auth_ad_settings WHERE id = 1',
+                    );
+                    return res.json({result: mapAdSettingsRow(result.rows[0])});
+                } catch (error) {
+                    console.error('[AdConfig] get error:', error);
+                    return res.json({result: mapAdSettingsRow(undefined)});
+                }
+            },
+            ...server,
+            route: 'GET /api/v1/app-settings/ad-config',
+            authPolicy: AuthPolicy.disabled,
+            disableCsrf: true,
+        },
+        saveAdConfig: {
+            handler: async (req: Request, res: Response) => {
+                try {
+                    await ensureAdSettingsTable();
+                    const body = ((req as any).body || {}) as AdConfigBody;
+
+                    const prevResult = await authPool.query(
+                        'SELECT * FROM auth_ad_settings WHERE id = 1',
+                    );
+                    const prev = (prevResult.rows[0] || {}) as Record<string, any>;
+
+                    const text = (value: string | undefined, fallback: unknown): string | null => {
+                        if (value === undefined) {
+                            return (fallback as string) ?? null;
+                        }
+                        return value === '' ? null : value;
+                    };
+
+                    const enabled =
+                        typeof body.enabled === 'boolean'
+                            ? body.enabled
+                            : Boolean(prev.enabled);
+                    const tlsEnabled =
+                        typeof body.tlsEnabled === 'boolean'
+                            ? body.tlsEnabled
+                            : Boolean(prev.tls_enabled);
+
+                    // Пустой/не переданный пароль означает «оставить прежний».
+                    const bindPasswordProvided =
+                        typeof body.bindPassword === 'string' && body.bindPassword.length > 0;
+                    const bindPassword = bindPasswordProvided
+                        ? body.bindPassword
+                        : (prev.bind_password ?? null);
+
+                    const value = {
+                        enabled,
+                        url: text(body.url, prev.url),
+                        bindDn: text(body.bindDn, prev.bind_dn),
+                        bindPassword,
+                        searchBase: text(body.searchBase, prev.search_base),
+                        searchFilter: text(body.searchFilter, prev.search_filter),
+                        searchAttributes: text(body.searchAttributes, prev.search_attributes),
+                        tlsEnabled,
+                        caCert: text(body.caCert, prev.ca_cert),
+                        loginAttribute: text(body.loginAttribute, prev.login_attribute),
+                        emailAttribute: text(body.emailAttribute, prev.email_attribute),
+                        firstNameAttribute: text(
+                            body.firstNameAttribute,
+                            prev.first_name_attribute,
+                        ),
+                        lastNameAttribute: text(body.lastNameAttribute, prev.last_name_attribute),
+                        idAttribute: text(body.idAttribute, prev.id_attribute),
+                    };
+
+                    await authPool.query(
+                        `INSERT INTO auth_ad_settings (
+                            id, enabled, url, bind_dn, bind_password, search_base, search_filter,
+                            search_attributes, tls_enabled, ca_cert, login_attribute, email_attribute,
+                            first_name_attribute, last_name_attribute, id_attribute, updated_at
+                         ) VALUES (1,$1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14, now())
+                         ON CONFLICT (id) DO UPDATE SET
+                            enabled = EXCLUDED.enabled,
+                            url = EXCLUDED.url,
+                            bind_dn = EXCLUDED.bind_dn,
+                            bind_password = EXCLUDED.bind_password,
+                            search_base = EXCLUDED.search_base,
+                            search_filter = EXCLUDED.search_filter,
+                            search_attributes = EXCLUDED.search_attributes,
+                            tls_enabled = EXCLUDED.tls_enabled,
+                            ca_cert = EXCLUDED.ca_cert,
+                            login_attribute = EXCLUDED.login_attribute,
+                            email_attribute = EXCLUDED.email_attribute,
+                            first_name_attribute = EXCLUDED.first_name_attribute,
+                            last_name_attribute = EXCLUDED.last_name_attribute,
+                            id_attribute = EXCLUDED.id_attribute,
+                            updated_at = now()`,
+                        [
+                            value.enabled,
+                            value.url,
+                            value.bindDn,
+                            value.bindPassword,
+                            value.searchBase,
+                            value.searchFilter,
+                            value.searchAttributes,
+                            value.tlsEnabled,
+                            value.caCert,
+                            value.loginAttribute,
+                            value.emailAttribute,
+                            value.firstNameAttribute,
+                            value.lastNameAttribute,
+                            value.idAttribute,
+                        ],
+                    );
+
+                    const saved = await authPool.query(
+                        'SELECT * FROM auth_ad_settings WHERE id = 1',
+                    );
+                    return res.json({result: mapAdSettingsRow(saved.rows[0])});
+                } catch (error) {
+                    console.error('[AdConfig] save error:', error);
+                    return res.status(500).json({
+                        result: mapAdSettingsRow(undefined),
+                        message: error instanceof Error ? error.message : 'Внутренняя ошибка',
+                    });
+                }
+            },
+            ...server,
+            route: 'POST /api/v1/app-settings/ad-config',
             authPolicy: AuthPolicy.disabled,
             disableCsrf: true,
         },

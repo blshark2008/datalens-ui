@@ -2,7 +2,7 @@ import React, {useState, useCallback, useEffect} from "react";
 import {Button, Card, Text, Select} from "@gravity-ui/uikit";
 import {FileArrowUp} from "@gravity-ui/icons";
 
-const FILE_TYPES: Record<string, {label: string; comment: string; sheetname: string;}> = {
+const FILE_TYPES: Record<string, {label: string; comment: string; sheetname: string; requiresYear?: boolean;}> = {
     daily_sheet: {
         label: "\u041b\u0438\u0441\u0442 \u0435\u0436\u0435\u0434\u043d\u0435\u0432\u043d\u043e\u0433\u043e \u0443\u0447\u0435\u0442\u0430",
         comment: '\u0417\u0430\u0433\u0440\u0443\u0437\u043a\u0430 \u043e\u0442\u0447\u0435\u0442\u043e\u0432 \u00ab\u041b\u0418\u0421\u0422 \u0415\u0416\u0415\u0414\u041d\u0415\u0412\u041d\u041e\u0413\u041e \u0423\u0427\u0415\u0422\u0410 \u0414\u0412\u0418\u0416\u0415\u041d\u0418\u042f \u041f\u0410\u0426\u0418\u0415\u041d\u0422\u041e\u0412 \u0418 \u041a\u041e\u0415\u0427\u041d\u041e\u0413\u041e \u0424\u041e\u041d\u0414\u0410 \u041c\u0415\u0414\u0418\u0426\u0418\u041d\u0421\u041a\u041e\u0419 \u041e\u0420\u0413\u0410\u041d\u0418\u0417\u0410\u0426\u0418\u0418, \u041e\u041a\u0410\u0417\u042b\u0412\u0410\u042e\u0429\u0415\u0419 \u041c\u0415\u0414\u0418\u0426\u0418\u041d\u0421\u041a\u0423\u042e \u041f\u041e\u041c\u041e\u0429\u042c \u0412 \u0421\u0422\u0410\u0426\u0418\u041e\u041d\u0410\u0420\u041d\u042b\u0425 \u0423\u0421\u041b\u041e\u0412\u0418\u042f\u0425, \u0412 \u0423\u0421\u041b\u041e\u0412\u0418\u042f\u0425 \u0414\u041d\u0415\u0412\u041d\u041e\u0413\u041e \u0421\u0422\u0410\u0426\u0418\u041e\u041d\u0410\u0420\u0410 \u0437\u0430 \u043f\u0435\u0440\u0438\u043e\u0434 \u0441 "',
@@ -28,6 +28,12 @@ const FILE_TYPES: Record<string, {label: string; comment: string; sheetname: str
         comment: "Загрузка CSV-анкеты стационарного пациента. Таблица anketa_stationary создаётся автоматически, повторные записи не добавляются.",
         sheetname: "",
     },
+    ldp_report: {
+        label: "Отчет ЛДП",
+        comment: "Загрузка отчёта ЛДП (номер критерия, наименование, целевой показатель, показатели по кварталам). Перед загрузкой выберите год. Таблица ldp_report создаётся автоматически, повторные записи не добавляются.",
+        sheetname: "Результаты",
+        requiresYear: true,
+    },
 };
 
 const FILE_TYPE_OPTIONS = Object.entries(FILE_TYPES).map(([key, v]) => ({
@@ -39,6 +45,7 @@ export const DataLoaderApp: React.FC = () => {
     const [file, setFile] = useState<File | null>(null);
     const [sheetName, setSheetName] = useState("\u0414\u0430\u043d\u043d\u044b\u0435");
     const [fileType, setFileType] = useState("reestr");
+    const [year, setYear] = useState(String(new Date().getFullYear()));
     const [connectionId, setConnectionId] = useState<string>('');
     const [connections, setConnections] = useState<{entry_id: string; name: string}[]>([]);
     const [loading, setLoading] = useState(false);
@@ -84,6 +91,7 @@ export const DataLoaderApp: React.FC = () => {
             formData.append("file", file);
             formData.append("sheet_name", sheetName);
             formData.append("file_type", fileType);
+            formData.append("year", year);
             if (connectionId) {
                 formData.append("connectionId", connectionId);
             }
@@ -205,6 +213,22 @@ export const DataLoaderApp: React.FC = () => {
                         style={{width: "100%", padding: "8px", borderRadius: "6px", border: "1px solid #d0d0d0"}}
                     />
                 </div>
+
+                {currentType?.requiresYear && (
+                    <div style={{marginBottom: "16px"}}>
+                        <Text variant="body-1" style={{display: "block", marginBottom: "8px"}}>
+                            Год данных
+                        </Text>
+                        <input
+                            type="number"
+                            value={year}
+                            min={2000}
+                            max={2100}
+                            onChange={(e) => setYear(e.target.value)}
+                            style={{width: "100%", padding: "8px", borderRadius: "6px", border: "1px solid #d0d0d0"}}
+                        />
+                    </div>
+                )}
 
                 <Button view="action" size="l" onClick={handleUpload} disabled={!file || loading} loading={loading}>
                     <FileArrowUp /> {"\u0417\u0430\u0433\u0440\u0443\u0437\u0438\u0442\u044c"}

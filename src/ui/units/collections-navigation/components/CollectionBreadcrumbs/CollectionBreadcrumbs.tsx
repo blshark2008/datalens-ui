@@ -5,6 +5,8 @@ import block from 'bem-cn-lite';
 import {I18n} from 'i18n';
 import {useHistory} from 'react-router';
 
+import {DL} from 'ui/constants/common';
+
 import type {
     GetCollectionBreadcrumbsResponse,
     GetWorkbookResponse,
@@ -37,6 +39,7 @@ type Props = {
 export const CollectionBreadcrumbs = React.memo<Props>(
     ({className, isLoading = false, collections, workbook, onItemClick}) => {
         const history = useHistory();
+        const canNavigate = DL.IS_NATIVE_AUTH_ADMIN;
 
         const items = React.useMemo<BreadcrumbsItem[]>(() => {
             const result: BreadcrumbsItem[] = [
@@ -103,6 +106,10 @@ export const CollectionBreadcrumbs = React.memo<Props>(
                             <Breadcrumbs.Item
                                 key={index}
                                 onClick={(event) => {
+                                    if (!canNavigate) {
+                                        return;
+                                    }
+
                                     if (!event.metaKey && onItemClick) {
                                         event.preventDefault();
 
@@ -111,8 +118,8 @@ export const CollectionBreadcrumbs = React.memo<Props>(
                                     }
                                 }}
                                 className={b('item')}
-                                disabled={isLast}
-                                href={item.path}
+                                disabled={isLast || !canNavigate}
+                                href={canNavigate ? item.path : undefined}
                             >
                                 {content}
                             </Breadcrumbs.Item>
